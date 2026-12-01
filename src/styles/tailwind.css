@@ -12,7 +12,8 @@
 */
 
 @source "../components";
-@source "../App.jsx";
+@source "../app";
+@source "../apps";
 
 @theme {
   --color-brand-50: #fafafa;

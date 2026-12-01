@@ -1,12 +1,12 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import allSectors from "../redux-app/reducers/allSectors.js";
-import oneliners from "../../../oneliners/oneliners.js";
+import oneliners from "oneliners";
 
 const SubmitForm = () => {
   const counter = useSelector(allSectors.counterSelector);
-  let formsObject = {};
   const handleSubmit = () => {
+    const formsObject = {};
     for (let i = 0; i < counter; i++) {
       const thisForm = oneliners.domHelpers.getByDOMId("form-" + i);
       if (oneliners.core.isObjectPresent(thisForm)) {

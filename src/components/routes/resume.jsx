@@ -1,3 +1,4 @@
+"use client";
 import {useEffect, useState} from "react";
 
 const MD_URL = "/docs/devendra_prasad.md";

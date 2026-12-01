@@ -1,3 +1,4 @@
+"use client";
 import homeExperiences from "../../core/homeExperiences.js";
 import useMobile from "../../hooks/useMobile.js";
 import CertsView from "../body/component/CertsView";

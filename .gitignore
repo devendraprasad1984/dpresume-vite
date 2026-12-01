@@ -32,3 +32,10 @@ docs/my_notes.txt
 dp_ai_learn/
 
 *.venv
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+chat-context.txt

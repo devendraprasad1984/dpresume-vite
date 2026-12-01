@@ -1,3 +1,4 @@
+import Link from "next/link";
 import links from "../../core/links.js";
 import HeaderNav from "../body/component/headerNav.jsx";
 
@@ -16,9 +17,9 @@ const Header = () => {
 
     <div className="relative wid100 glass dp-hero anim-fade-up" style={{"--stagger": 2}}>
       <div className="flex row flex-start align-center wid100 mflex-start gap5 mcol">
-        <a className="dp-avatar-wrap anim-float" href="/">
-          <img src="images/my-pic.jpeg" className="logo" alt="Devendra Prasad"/>
-        </a>
+        <Link className="dp-avatar-wrap anim-float" href="/">
+          <img src="/images/my-pic.jpeg" className="logo" alt="Devendra Prasad"/>
+        </Link>
 
         <div className="mcol flex row align-center wid100 space-between gap5">
           <div className="col left wid100">

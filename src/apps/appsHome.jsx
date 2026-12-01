@@ -1,6 +1,7 @@
+"use client";
 import oneliners from "oneliners";
-import React, {useEffect, useRef, useState} from "react";
-import {useParams} from "react-router-dom";
+import React, {useRef, useState} from "react";
+import {useParams} from "next/navigation";
 import MyButton from "../components/contextual/button.jsx";
 import appEnum from "../enums/appEnum.js";
 import DOMEnum from "../enums/DOMEnum.js";
@@ -13,13 +14,14 @@ const AppsHome = () => {
   const appKeys = Object.keys(appMap);
   const id = appEnum[params?.id] || appKeys[0];
   const [currentApp, setCurrentApp] = useState(id);
+  const [routeId, setRouteId] = useState(id);
   const list2Ref = useRef();
 
-  useEffect(() => {
-    if (id !== currentApp) {
-      setCurrentApp(id);
-    }
-  }, [id]);
+  // Route param changed: reset the selection during render (no effect round-trip).
+  if (id !== routeId) {
+    setRouteId(id);
+    setCurrentApp(id);
+  }
 
   const ThisApp = useAppSelectorComponentMap({currentApp});
   if (oneliners.core.isNull(ThisApp)) {
@@ -50,6 +52,7 @@ const AppsHome = () => {
     <div className="size38 msize24 wt600">{currentApp}</div>
     {oneliners.core.isPresent(currentApp) && <div className="wid100 mwid100 col gap2">
       <React.Suspense fallback={null}>
+        {/* eslint-disable-next-line react-hooks/static-components -- ThisApp comes from the module-level appMap, so its identity is stable */}
         <ThisApp/>
       </React.Suspense>
     </div>}
