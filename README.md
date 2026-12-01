@@ -9,7 +9,7 @@ pnpm dev      # local dev server
 pnpm lint     # zero-warning ESLint gate
 pnpm build    # static export to ./dist
 pnpm start    # serve ./dist locally
-./build.sh    # build and copy ./dist into ../devendraprasad1984.github.io
+./build.sh    # clean-build ./dist and mirror it into ../devendraprasad1984.github.io
 ```
 
 App code lives in `src/` (routes in `src/app/`) and static assets in `public/`. Other root

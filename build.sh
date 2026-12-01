@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the static Next.js export into ./dist (kept, git-ignored) and copy it into the GitHub Pages repo.
+# Build the static Next.js export into a fresh ./dist (kept, git-ignored) and mirror it into the GitHub Pages repo.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -7,23 +7,26 @@ cd "$(dirname "$0")"
 DIST_DIR=dist
 PAGES_REPO="${PAGES_REPO:-/Users/dpras01/dp/me/devendraprasad1984.github.io}"
 
-# ./dist is not deleted here; Next refreshes it during export and it stays after the copy.
-rm -rf .next/ out/
+# Start from a clean slate; ./dist is recreated by the export and kept afterwards.
+rm -rf .next/ out/ "$DIST_DIR/"
 pnpm run build   # next.config.mjs: output "export" + distDir "dist"
 
 if [[ ! -f "$DIST_DIR/index.html" ]]; then
   echo "build.sh: $DIST_DIR/index.html missing — static export failed" >&2
   exit 1
 fi
+find "$DIST_DIR" -name .DS_Store -delete
 # .nojekyll stops GitHub Pages from ignoring the _next/ folder.
 touch "$DIST_DIR/.nojekyll"
-echo "build.sh: bundle ready in ./$DIST_DIR"
+echo "build.sh: bundle ready in ./$DIST_DIR ($(du -sh "$DIST_DIR" | cut -f1))"
 
 if [[ ! -d "$PAGES_REPO" ]]; then
   echo "build.sh: $PAGES_REPO not found — skipping deploy copy" >&2
   exit 0
 fi
-# Remove previous build artefacts (old Vite assets + Next.js output), keep the repo itself.
-rm -rf "$PAGES_REPO/assets/" "$PAGES_REPO/_next/" "$PAGES_REPO/dpresume.js" "$PAGES_REPO/dpresume.css"
+# Wipe the Pages repo so it mirrors ./dist exactly; keep only git metadata and repo-level files.
+find "$PAGES_REPO" -mindepth 1 -maxdepth 1 \
+  ! -name .git ! -name .gitignore ! -name README.md ! -name CNAME ! -name '*.iml' \
+  -exec rm -rf {} +
 cp -R "$DIST_DIR/." "$PAGES_REPO"
-echo "build.sh: copied ./$DIST_DIR into $PAGES_REPO"
+echo "build.sh: mirrored ./$DIST_DIR into $PAGES_REPO"

@@ -16,7 +16,8 @@ a dependency, edit the catalog and run `pnpm install`. The pnpm version stays pi
 - `pnpm start` — serve `./dist` locally (`npx serve dist`) to check the production build.
 - `pnpm lint` — ESLint 9 flat config (`eslint.config.mjs`, `eslint-config-next/core-web-vitals`)
   over `src`, with `--max-warnings 0` (zero-warning gate).
-- `./build.sh` — build, then copy `dist/` into the sibling `../devendraprasad1984.github.io`
+- `./build.sh` — clean-build `dist/`, then mirror it (wiping everything except `.git`, `.gitignore`,
+  `README.md`, `CNAME`, `*.iml`) into the sibling `../devendraprasad1984.github.io`
   repo (GitHub Pages deploy; adds `.nojekyll` so `_next/` is served).
 
 **There is no working test setup.** There is no `test` script and no jest config. The root
@@ -52,6 +53,10 @@ as current.
 - Static assets are in `public/` and referenced with absolute paths (`/images/...`, `/docs/...`).
 
 ## Repo layout caveat (important)
+
+Everything in `public/` is copied verbatim into `dist/`, so keep it to assets the app actually
+references. Unreferenced or source assets (e.g. the original logo, epub, docx) live in
+`assets-archive/` and are not deployed.
 
 This repository contains many **unrelated standalone projects** as sibling folders — e.g.
 `webapps/`, `next-test/`, `payload-cms-test/`, `SanskarApp/`, `php-server/`, `node-server/`,
