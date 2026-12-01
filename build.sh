@@ -8,7 +8,7 @@ DIST_DIR=dist
 PAGES_REPO="${PAGES_REPO:-/Users/dpras01/dp/me/devendraprasad1984.github.io}"
 
 # Start from a clean slate; ./dist is recreated by the export and kept afterwards.
-rm -rf .next/ out/ "$DIST_DIR/"
+rm -rf out/ "$DIST_DIR/"
 pnpm run build   # next.config.mjs: output "export" + distDir "dist"
 
 if [[ ! -f "$DIST_DIR/index.html" ]]; then
