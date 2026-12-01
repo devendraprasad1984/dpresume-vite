@@ -221,9 +221,15 @@ catalogs:
     react-redux:
       specifier: 9.2.0
       version: 9.2.0
+    react-syntax-highlighter:
+      specifier: 15.6.6
+      version: 15.6.6
     redux:
       specifier: 5.0.1
       version: 5.0.1
+    refractor:
+      specifier: 3.6.0
+      version: 3.6.0
     styled-components:
       specifier: 6.3.11
       version: 6.3.11
@@ -271,9 +277,15 @@ importers:
       react-redux:
         specifier: 'catalog:'
         version: 9.2.0(@types/react@18.3.28)(react@19.2.4)(redux@5.0.1)
+      react-syntax-highlighter:
+        specifier: 'catalog:'
+        version: 15.6.6(react@19.2.4)
       redux:
         specifier: 'catalog:'
         version: 5.0.1
+      refractor:
+        specifier: 'catalog:'
+        version: 3.6.0
       styled-components:
         specifier: 'catalog:'
         version: 6.3.11(react-dom@19.2.4(react@19.2.4))(react@19.2.4)

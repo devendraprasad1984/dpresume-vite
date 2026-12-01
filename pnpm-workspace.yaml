@@ -21,7 +21,11 @@ catalog:
   react-dom: 19.2.4
   react-hook-form: 7.71.2
   react-redux: 9.2.0
+  # same version react-code-blocks resolves; imported directly by src/lib/prismAsyncLight.js
+  react-syntax-highlighter: 15.6.6
   redux: 5.0.1
+  # react-syntax-highlighter's Prism engine, imported directly by src/lib/prismAsyncLight.js
+  refractor: 3.6.0
   styled-components: 6.3.11
   # dev
   '@tailwindcss/postcss': 4.3.5

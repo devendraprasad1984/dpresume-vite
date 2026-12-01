@@ -11,6 +11,10 @@ export default function nextConfig(phase) {
     images: {unoptimized: true},
     reactStrictMode: true,
     // Restrict file tracing/turbopack to this app, not the sibling projects at the repo root.
-    turbopack: {root: import.meta.dirname},
+    turbopack: {
+      root: import.meta.dirname,
+      // react-code-blocks only uses PrismAsyncLight; the stock one emits ~280 per-language chunks.
+      resolveAlias: {"react-syntax-highlighter": "./src/lib/prismAsyncLight.js"},
+    },
   };
 }

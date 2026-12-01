@@ -22,7 +22,9 @@
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
     "react-redux": "catalog:",
+    "react-syntax-highlighter": "catalog:",
     "redux": "catalog:",
+    "refractor": "catalog:",
     "styled-components": "catalog:"
   },
   "devDependencies": {
