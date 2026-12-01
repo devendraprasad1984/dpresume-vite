@@ -10,6 +10,7 @@
     "lint": "eslint src --max-warnings 0"
   },
   "dependencies": {
+    "@emotion/is-prop-valid": "catalog:",
     "@emotion/react": "catalog:",
     "@emotion/styled": "catalog:",
     "@mui/material": "catalog:",

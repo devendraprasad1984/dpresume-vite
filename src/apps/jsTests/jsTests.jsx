@@ -18,23 +18,17 @@ const JsTests = () => {
 
   return <div className="col flex-wrap gap1">
     <div id={outputContainer} className="outputDiv border pad10 overflow"></div>
-    <div><span className="bold underline">Button variations</span></div>
     <div className="row gap1 flex-wrap button-push-container mgrid mgrid2x2">
-      <button className="btn-red-light" onClick={handleDebounce}>Debounce</button>
-      <button className="btn-green-light" onClick={handleThrottle}>Throttle</button>
-      <button className="shadow__btn" onClick={handleAddCurry}>Add Curry 3 args</button>
-      <button className="" onClick={handleAnnonymousCurry}><span>Annonymous curry</span></button>
-      <button className="rectangle-button button2" onClick={handleDeepArrayFlatten}>Deep flatten Array pollyfill
-      </button>
-      <button className="rectangle-button button3" onClick={handleDeepObjectFlatten}>Deep flatten Object pollyfill
-      </button>
-      <button className="button-hover-red" onClick={handleProxyObject}>Proxy Object</button>
-      <button className="button-hover-red" onClick={handlePipes}>Pipe operation</button>
-      <button className="button-hover-red" onClick={handleFetchAutoRetry}>Fetch auto retry</button>
-      <button className="button-hover-red btn-animated-line" onClick={handlePromisePollyfill}>
-        <span></span><span></span><span></span><span></span>
-        promise.all pollyfill
-      </button>
+      <button className="" onClick={handleDebounce}>Debounce</button>
+      <button className="" onClick={handleThrottle}>Throttle</button>
+      <button className="" onClick={handleAddCurry}>Add Curry 3 args</button>
+      <button className="" onClick={handleAnnonymousCurry}>Annonymous curry</button>
+      <button className="" onClick={handleDeepArrayFlatten}>Deep flatten Array pollyfill</button>
+      <button className="" onClick={handleDeepObjectFlatten}>Deep flatten Object pollyfill</button>
+      <button className="" onClick={handleProxyObject}>Proxy Object</button>
+      <button className="" onClick={handlePipes}>Pipe operation</button>
+      <button className="" onClick={handleFetchAutoRetry}>Fetch auto retry</button>
+      <button className="" onClick={handlePromisePollyfill}>promise.all pollyfill</button>
     </div>
   </div>;
 };

@@ -9,6 +9,7 @@ catalogMode: strict
 # resolve `catalog:` there (it silently skips the version check), so it can't be catalogued.
 catalog:
   # runtime
+  '@emotion/is-prop-valid': 1.4.0
   '@emotion/react': 11.14.0
   '@emotion/styled': 11.14.1
   '@mui/material': 6.5.0

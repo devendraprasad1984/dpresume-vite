@@ -28,12 +28,18 @@
   height: 44px;
   align-items: center;
   justify-content: center;
+  min-width: 100px;
   max-width: 100%;
   text-decoration: none;
   user-select: none;
   touch-action: manipulation;
   padding: var(--10px);
   margin: 0 !important;
+}
+
+/* round icon-only toggle keeps its fixed 38px circle */
+.dp-theme-toggle {
+  min-width: 0;
 }
 
 .button-hover-red:hover {

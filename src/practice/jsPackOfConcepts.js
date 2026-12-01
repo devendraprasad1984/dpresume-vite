@@ -136,13 +136,17 @@ const deepFlattenObject = (inputObject) => {
 const proxyArray = (arr) => {
   //get/set is called a trap, other traps are: get, set, getPrototypeOf, setPrototypeOf, isExtensible, preventExtensions, getOwnPropertyDescriptor, defineProperty
   //has, deleteProperty, ownKeys, apply, construct
+  // Symbol keys (Symbol.iterator, Symbol.toStringTag, ...) and names like "length" are not indexes, so pass them through
+  const toIndex = (property) => (typeof property === "string" && /^-?\d+$/.test(property) ? Number(property) : null);
   return new Proxy(arr, {
-    get(target, property) {
-      const index = Number(property);
+    get(target, property, receiver) {
+      const index = toIndex(property);
+      if (index === null) return Reflect.get(target, property, receiver);
       return index < 0 ? target[target.length + index] : target[index];
     },
-    set(target, property, value) {
-      let index = Number(property);
+    set(target, property, value, receiver) {
+      let index = toIndex(property);
+      if (index === null) return Reflect.set(target, property, value, receiver);
       if (index < 0) {
         index += target.length;
         if (index < 0) {

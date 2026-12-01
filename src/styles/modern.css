@@ -919,7 +919,10 @@ input[type="file"]::file-selector-button {
   cursor: pointer;
 }
 
-/* Button-ish inputs inherit `button { height: 44px }` from legacy button.css. */
+/* Default button look: button-ish inputs and any <button> without its own class.
+   Classed buttons keep their component styles. */
+button:not([class]),
+button[class=""],
 input[type="submit"],
 input[type="button"],
 input[type="reset"] {
@@ -940,6 +943,8 @@ input[type="reset"] {
     filter 220ms var(--ease-out);
 }
 
+button:not([class]):hover,
+button[class=""]:hover,
 input[type="submit"]:hover,
 input[type="button"]:hover,
 input[type="reset"]:hover {
@@ -948,10 +953,33 @@ input[type="reset"]:hover {
   filter: brightness(1.05);
 }
 
+button:not([class]):active,
+button[class=""]:active,
 input[type="submit"]:active,
 input[type="button"]:active,
 input[type="reset"]:active {
   transform: translateY(0);
+}
+
+button:not([class]):focus-visible,
+button[class=""]:focus-visible,
+input[type="submit"]:focus-visible,
+input[type="button"]:focus-visible,
+input[type="reset"]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+button:not([class]):disabled,
+button[class=""]:disabled,
+input[type="submit"]:disabled,
+input[type="button"]:disabled,
+input[type="reset"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  filter: none;
 }
 
 /* `.bg-light` + `.btn` are each used in exactly one place: the passphrase input
@@ -1747,6 +1775,7 @@ input, textarea, select {
 .dp-banner {
   height: 320px;
   min-height: 0;
+  container-type: inline-size;
 }
 
 .dp-banner__content {
@@ -1757,18 +1786,19 @@ input, textarea, select {
   background: none;
 }
 
+/* Sized to the banner (cqi), not the viewport, so the longest phrase fits on one line; wraps rather than clips as a fallback */
 .dp-banner__title {
-  min-height: 0;
-  font-size: clamp(1.3rem, 4.2vw, 3.5rem);
+  min-height: 2.4em;
+  font-size: clamp(1rem, 6.2cqi, 3.5rem);
   line-height: 1.2;
-  height: 2.4em;
 }
 
 .dp-banner__title,
 .dp-banner__title em {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .dp-banner__sub {

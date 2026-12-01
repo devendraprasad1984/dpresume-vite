@@ -9,7 +9,7 @@ const MyButton = ({
 }) => {
   return <button
     style={baseButtonStyles}
-    className={`button-75 ${classes}`}
+    className=""
     onClick={onClick}
     {...resProps}
   >{children}</button>;

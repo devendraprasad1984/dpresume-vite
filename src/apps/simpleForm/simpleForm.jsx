@@ -59,7 +59,7 @@ const SimpleForm = () => {
             max: 99
           })} />
           <div className="row gap1">
-            <MyButton type="submit" className="button-75">Submit form</MyButton>
+            <MyButton type="submit" className="">Submit form</MyButton>
             <MyButton onClick={handleSubmit1(handleOnSubmit1)}>Submit
               Vanilla</MyButton>
           </div>
