@@ -1,3 +1,4 @@
+"use client";
 import React from "react";
 import Title from "../body/component/title.jsx";
 import aboutUs from "../../core/aboutUs.js";

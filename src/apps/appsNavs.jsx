@@ -1,15 +1,16 @@
-import {useNavigate} from "react-router-dom";
+"use client";
+import {usePathname, useRouter} from "next/navigation";
 import appEnum from "../enums/appEnum.js";
 
 const AppsNavs = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
+  const pathname = usePathname();
   const handleNavigate = (path) => {
-    const found = location.href.indexOf(path) !== -1;
-    if (found) {
-      location.reload();
+    if (pathname?.includes(path)) {
+      window.location.reload();
       return;
     }
-    navigate("/apps/" + path, {replace: true});
+    router.replace(`/apps/${path}/`);
   };
 
   return <div className="row gap2">

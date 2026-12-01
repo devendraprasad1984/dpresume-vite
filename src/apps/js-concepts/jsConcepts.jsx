@@ -1,3 +1,4 @@
+"use client";
 import React from "react";
 import DesignConceptTable from "./designConceptTable.jsx";
 import Creational from "./creational.jsx";

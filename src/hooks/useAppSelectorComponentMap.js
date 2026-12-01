@@ -1,15 +1,16 @@
-import React from "react";
+"use client";
+import dynamic from "next/dynamic";
 import appEnum from "../enums/appEnum.js";
 import oneliners from "oneliners";
 
-const LazySimpleForm = React.lazy(() => import("../apps/simpleForm/simpleForm.jsx"));
-const LazyNetFlix = React.lazy(() => import("../apps/netflix/netflix.jsx"));
-const LazyGeekAdmin = React.lazy(() => import("../apps/geek/admin-video.jsx"));
-const LazyVanillaJSHome = React.lazy(() => import("../apps/vanila-js/vanila-js-home.jsx"));
-const LazyVanillaJSRedux = React.lazy(() => import("../apps/vanila-js-redux/vanila-js-redux.jsx"));
-const JSSampleFunctionOutput = React.lazy(() => import("../apps/jsTests/jsTests.jsx"));
-const ReduxCounterApp = React.lazy(() => import("../apps/redux-app/main.jsx"));
-const ContextSampleApp = React.lazy(() => import("../apps/context-app/main.jsx"));
+const LazySimpleForm = dynamic(() => import("../apps/simpleForm/simpleForm.jsx"), {ssr: false});
+const LazyNetFlix = dynamic(() => import("../apps/netflix/netflix.jsx"), {ssr: false});
+const LazyGeekAdmin = dynamic(() => import("../apps/geek/admin-video.jsx"), {ssr: false});
+const LazyVanillaJSHome = dynamic(() => import("../apps/vanila-js/vanila-js-home.jsx"), {ssr: false});
+const LazyVanillaJSRedux = dynamic(() => import("../apps/vanila-js-redux/vanila-js-redux.jsx"), {ssr: false});
+const JSSampleFunctionOutput = dynamic(() => import("../apps/jsTests/jsTests.jsx"), {ssr: false});
+const ReduxCounterApp = dynamic(() => import("../apps/redux-app/main.jsx"), {ssr: false});
+const ContextSampleApp = dynamic(() => import("../apps/context-app/main.jsx"), {ssr: false});
 
 export const appMap = {
   [appEnum[appEnum.appKeys.netflix]]: LazyNetFlix,

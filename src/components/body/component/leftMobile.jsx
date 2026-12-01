@@ -1,5 +1,5 @@
 import React from "react";
-import {NavLink} from "react-router-dom";
+import NavLink from "../../navigation/navLink.jsx";
 import colors from "../../../core/colors.js";
 
 const activeClassStyle = {

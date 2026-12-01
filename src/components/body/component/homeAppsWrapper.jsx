@@ -17,7 +17,7 @@ const HomeAppsWrapper = () => {
       <div className="size20 wt600">Sample App - 2</div>
       <div className="border overflow pad5"><SimpleForm/></div>
       <div className="border overflow pad5">
-        <img src="/images/mf-1.webp" className="auto-image"/>
+        <img src="/images/mf-1.webp" className="auto-image" alt="Micro-frontend architecture diagram"/>
         <div className="dp-compare">
           {architectureComparison.map((item) => (
             <article key={item.id} className={`dp-compare__card dp-compare__card--${item.tone} reveal hover-lift`}>

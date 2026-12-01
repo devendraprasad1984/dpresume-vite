@@ -65,6 +65,7 @@ const SimpleForm = () => {
           </div>
         </form>
         <div>Data: {JSON.stringify(formData)}</div>
+        {/* eslint-disable-next-line react-hooks/incompatible-library -- react-hook-form watch() is intentionally re-read each render */}
         <div>Watch firstname: {watch(DOMEnum.firstName + "_1")}</div>
       </div>
       <hr className="border-bottom"/>

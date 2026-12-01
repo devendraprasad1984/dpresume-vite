@@ -1,8 +1,16 @@
-# React + Vite
+# dpresume
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Personal resume/portfolio site built with **Next.js (App Router) + React**, JavaScript, statically
+exported and hosted on GitHub Pages.
 
-Currently, two official plugins are available:
+```bash
+pnpm install
+pnpm dev      # local dev server
+pnpm lint     # zero-warning ESLint gate
+pnpm build    # static export to ./out
+pnpm start    # serve ./out locally
+./build.sh    # build and copy ./out into ../devendraprasad1984.github.io
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+App code lives in `src/` (routes in `src/app/`) and static assets in `public/`. Other root
+folders are unrelated standalone projects.

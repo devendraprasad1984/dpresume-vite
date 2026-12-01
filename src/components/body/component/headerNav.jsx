@@ -1,4 +1,5 @@
-import {NavLink} from "react-router-dom";
+"use client";
+import NavLink from "../../navigation/navLink.jsx";
 import useTheme from "../../../hooks/useTheme.js";
 
 const navItems = [
