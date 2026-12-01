@@ -7,9 +7,9 @@ exported and hosted on GitHub Pages.
 pnpm install
 pnpm dev      # local dev server
 pnpm lint     # zero-warning ESLint gate
-pnpm build    # static export to ./out
-pnpm start    # serve ./out locally
-./build.sh    # build and copy ./out into ../devendraprasad1984.github.io
+pnpm build    # static export to ./dist
+pnpm start    # serve ./dist locally
+./build.sh    # build and copy ./dist into ../devendraprasad1984.github.io
 ```
 
 App code lives in `src/` (routes in `src/app/`) and static assets in `public/`. Other root

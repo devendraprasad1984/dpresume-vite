@@ -11,11 +11,12 @@ a dependency, edit the catalog and run `pnpm install`. The pnpm version stays pi
 ## Commands
 
 - `pnpm dev` — Next.js dev server.
-- `pnpm build` — `next build`; with `output: "export"` this writes a fully static site to `./out`.
-- `pnpm start` — serve `./out` locally (`npx serve out`) to check the production build.
+- `pnpm build` — `next build`; with `output: "export"` this writes a fully static site to `./dist`
+  (`distDir: "dist"` is the export target).
+- `pnpm start` — serve `./dist` locally (`npx serve dist`) to check the production build.
 - `pnpm lint` — ESLint 9 flat config (`eslint.config.mjs`, `eslint-config-next/core-web-vitals`)
   over `src`, with `--max-warnings 0` (zero-warning gate).
-- `./build.sh` — build, then copy `out/` into the sibling `../devendraprasad1984.github.io`
+- `./build.sh` — build, then copy `dist/` into the sibling `../devendraprasad1984.github.io`
   repo (GitHub Pages deploy; adds `.nojekyll` so `_next/` is served).
 
 **There is no working test setup.** There is no `test` script and no jest config. The root
@@ -35,7 +36,7 @@ as current.
   component-level, not just CSS. It also redirects legacy HashRouter URLs (`/#/about`) to `/about/`.
 - Navigation uses `next/link` and `next/navigation` (`usePathname`, `useRouter`, `useParams`).
   `src/components/navigation/navLink.jsx` is a `Link` wrapper that adds the active class.
-- `next.config.mjs`: `output: "export"`, `trailingSlash: true` (each route → `route/index.html`
+- `next.config.mjs`: `output: "export"`, `distDir: "dist"`, `trailingSlash: true` (each route → `route/index.html`
   for GitHub Pages), `images.unoptimized: true`. Static export means **no** API routes,
   middleware, server actions, or runtime dynamic params.
 - **Mini-apps/demos** live under `src/apps/*`. They are loaded through `appMap` in

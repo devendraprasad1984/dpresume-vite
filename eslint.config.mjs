@@ -5,6 +5,7 @@ const eslintConfig = [
   {
     ignores: [
       ".next/**",
+      "dist/**",
       "out/**",
       "node_modules/**",
       // Standalone experiments that are not part of the Next.js app.

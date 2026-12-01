@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // GitHub Pages: emit a fully static site into ./out
+  // GitHub Pages: emit a fully static site into ./dist (a custom distDir is the export target)
   output: "export",
+  distDir: "dist",
   trailingSlash: true,
   images: {unoptimized: true},
   reactStrictMode: true,

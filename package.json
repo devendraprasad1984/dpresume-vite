@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "npx serve out",
+    "start": "npx serve dist",
     "lint": "eslint src --max-warnings 0"
   },
   "dependencies": {
