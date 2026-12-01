@@ -12,7 +12,7 @@ const Home = () => {
 
   return <div className="col gap5">
     <MatrixBanner/>
-    <div className="dp-headline anim-fade-up" style={{"--stagger": 1}}>
+    <div className="dp-headline">
       <span>In the role of <b>Senior Staff Frontend</b> {`===>`} </span>
       <span className="anim-gradient-text">Principal / Architect frontend</span>
       <span>, I</span>

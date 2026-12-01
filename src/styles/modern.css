@@ -1759,6 +1759,9 @@ input, textarea, select {
 /* Rotating banner phrases */
 .dp-banner__title {
   min-height: 3.6em;
+}
+
+.dp-banner__title--rotate {
   animation: dp-phrase-in 450ms var(--ease-out) both;
 }
 

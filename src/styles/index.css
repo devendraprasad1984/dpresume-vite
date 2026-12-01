@@ -1,6 +1,6 @@
 html, body {
   box-sizing: border-box;
-  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-manrope, "Manrope"), ui-sans-serif, system-ui, sans-serif;
   color: var(--app-text-color) !important;
   overflow-x: hidden;
   overflow-y: scroll;
@@ -10,8 +10,14 @@ html, body {
   max-width: var(--html-desktop-max-width);
 }
 
+/* :root outranks the late-loading CDN tailwind.min.css `html` font reset */
+:root,
+:root body {
+  font-family: var(--font-manrope, "Manrope"), ui-sans-serif, system-ui, sans-serif;
+}
+
 .demo {
-  font-family: "Fira Code", monospace;
+  font-family: var(--font-fira-code, "Fira Code"), monospace;
 }
 
 .body-bg-image {

@@ -27,6 +27,7 @@ import "../styles/animations.css";
 import "../styles/modern.css";
 import "../styles/experienceDashboard.css";
 import AppShell from "../components/appShell.jsx";
+import {firaCode, manrope} from "./fonts.js";
 
 export const metadata = {
   title: "Devendra Prasad, Senior Staff Frontend Engineer, +91 9582797772",
@@ -45,20 +46,12 @@ export const viewport = {
 const themeBootstrap = `(function(){try{var t=localStorage.getItem("dp-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();`;
 
 export default function RootLayout({children}) {
-  return <html lang="en" suppressHydrationWarning>
+  return <html lang="en" className={`${manrope.variable} ${firaCode.variable}`} suppressHydrationWarning>
     <head>
       <script dangerouslySetInnerHTML={{__html: themeBootstrap}}/>
       <link rel="preload" as="image" href="/images/my-pic.jpeg"/>
-      <link href="https://fonts.googleapis.com" rel="preconnect"/>
-      <link crossOrigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
       <link href="https://cdn.jsdelivr.net" crossOrigin="" rel="preconnect"/>
-      {/* eslint-disable-next-line @next/next/no-page-custom-font -- App Router root layout applies to every page */}
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
-      />
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss/dist/tailwind.min.css"/>
-      <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/tonsky/FiraCode@1.206/distr/fira_code.css"/>
     </head>
     <body>
       <div id="loader-node" className="zero screen-center-fixed"></div>

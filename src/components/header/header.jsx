@@ -15,7 +15,7 @@ const Header = () => {
   return <div className="col gap5">
     <HeaderNav/>
 
-    <div className="relative wid100 glass dp-hero anim-fade-up" style={{"--stagger": 2}}>
+    <div className="relative wid100 glass dp-hero">
       <div className="flex row flex-start align-center wid100 mflex-start gap5 mcol">
         <Link className="dp-avatar-wrap anim-float" href="/">
           <img src="/images/my-pic.jpeg" className="logo" alt="Devendra Prasad"/>
@@ -30,11 +30,10 @@ const Header = () => {
           <div className="flex col right mleft mwid100">
             <span className="dp-years anim-gradient-text">{getYearsExperience()} yrs</span>
             <div className="dp-quicklinks">
-              {quickLinks.map((link, index) => (
+              {quickLinks.map((link) => (
                 <a
                   key={link.label}
-                  className="hyperlink anim-fade-left"
-                  style={{"--stagger": index + 3}}
+                  className="hyperlink"
                   href={link.href}
                   target="_blank"
                   rel="noreferrer"
@@ -43,8 +42,7 @@ const Header = () => {
                 </a>
               ))}
               <a
-                className="hyperlink anim-fade-left"
-                style={{"--stagger": quickLinks.length + 3}}
+                className="hyperlink"
                 href="/docs/devendra_prasad.md"
                 download="devendra_prasad.md"
               >

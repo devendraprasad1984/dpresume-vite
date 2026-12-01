@@ -26,7 +26,7 @@ const AppShell = ({children}) => {
   useLegacyHashRedirect();
 
   return <div className="col space-between main-outer pad10 center">
-    <header className="header anim-fade-down"><Header/></header>
+    <header className="header"><Header/></header>
     <section className="body flex row mcol space-between wid100">
       <MainBody>{children}</MainBody>
     </section>

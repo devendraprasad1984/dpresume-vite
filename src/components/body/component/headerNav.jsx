@@ -15,8 +15,8 @@ const HeaderNav = () => {
   const {isDark, toggleTheme} = useTheme();
 
   return <ul className="dp-nav wid100">
-    {navItems.map((item, index) => (
-      <li key={item.to} className="anim-fade-down" style={{"--stagger": index + 1}}>
+    {navItems.map((item) => (
+      <li key={item.to}>
         <NavLink
           end={item.to === "/"}
           className={({isActive}) => `nav-link dp-nav__link${isActive ? " active" : ""}`}
@@ -27,7 +27,7 @@ const HeaderNav = () => {
       </li>
     ))}
 
-    <li className="dp-nav__toggle anim-fade-down" style={{"--stagger": navItems.length + 1}}>
+    <li className="dp-nav__toggle">
       <button
         type="button"
         onClick={toggleTheme}

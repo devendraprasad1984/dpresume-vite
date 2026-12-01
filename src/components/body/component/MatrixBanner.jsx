@@ -16,10 +16,14 @@ const ROTATE_MS = 3000;
 const MatrixBanner = () => {
   const canvasRef = useRef(null);
   const [phraseIndex, setPhraseIndex] = useState(0);
+  const [rotated, setRotated] = useState(false);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const id = setInterval(() => setPhraseIndex((i) => (i + 1) % PHRASES.length), ROTATE_MS);
+    const id = setInterval(() => {
+      setRotated(true);
+      setPhraseIndex((i) => (i + 1) % PHRASES.length);
+    }, ROTATE_MS);
     return () => clearInterval(id);
   }, []);
 
@@ -83,7 +87,7 @@ const MatrixBanner = () => {
   return <section className="dp-banner" aria-label="Home banner">
     <canvas ref={canvasRef} className="dp-banner__canvas" aria-hidden="true"/>
     <div className="dp-banner__content">
-      <h1 className="dp-banner__title" key={phraseIndex} aria-live="off">
+      <h1 className={`dp-banner__title${rotated ? " dp-banner__title--rotate" : ""}`} key={phraseIndex} aria-live="off">
         {PHRASES[phraseIndex][0]}
         <em> {PHRASES[phraseIndex][1]}</em>
       </h1>
