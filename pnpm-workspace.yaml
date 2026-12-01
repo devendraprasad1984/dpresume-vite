@@ -1,2 +1,30 @@
 allowBuilds:
   esbuild: false
+
+# Pin exact versions when adding deps and keep them in the catalog below.
+saveExact: true
+catalogMode: strict
+
+# Note: pnpm's own version stays in package.json#packageManager — pnpm does not
+# resolve `catalog:` there (it silently skips the version check), so it can't be catalogued.
+catalog:
+  # runtime
+  '@emotion/react': 11.14.0
+  '@emotion/styled': 11.14.1
+  '@mui/material': 6.5.0
+  '@reduxjs/toolkit': 2.11.2
+  next: 16.4.6
+  oneliners: 1.0.6
+  react: 19.2.4
+  react-code-blocks: 0.1.6
+  react-dom: 19.2.4
+  react-hook-form: 7.71.2
+  react-redux: 9.2.0
+  redux: 5.0.1
+  styled-components: 6.3.11
+  # dev
+  '@tailwindcss/postcss': 4.3.5
+  eslint: 9.39.5
+  eslint-config-next: 16.4.6
+  react-prop-types: 0.4.0
+  tailwindcss: 4.3.3

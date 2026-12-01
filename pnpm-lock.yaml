@@ -171,64 +171,121 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@emotion/react':
+      specifier: 11.14.0
+      version: 11.14.0
+    '@emotion/styled':
+      specifier: 11.14.1
+      version: 11.14.1
+    '@mui/material':
+      specifier: 6.5.0
+      version: 6.5.0
+    '@reduxjs/toolkit':
+      specifier: 2.11.2
+      version: 2.11.2
+    '@tailwindcss/postcss':
+      specifier: 4.3.5
+      version: 4.3.5
+    eslint:
+      specifier: 9.39.5
+      version: 9.39.5
+    eslint-config-next:
+      specifier: 16.4.6
+      version: 16.4.6
+    next:
+      specifier: 16.4.6
+      version: 16.4.6
+    oneliners:
+      specifier: 1.0.6
+      version: 1.0.6
+    react:
+      specifier: 19.2.4
+      version: 19.2.4
+    react-code-blocks:
+      specifier: 0.1.6
+      version: 0.1.6
+    react-dom:
+      specifier: 19.2.4
+      version: 19.2.4
+    react-hook-form:
+      specifier: 7.71.2
+      version: 7.71.2
+    react-prop-types:
+      specifier: 0.4.0
+      version: 0.4.0
+    react-redux:
+      specifier: 9.2.0
+      version: 9.2.0
+    redux:
+      specifier: 5.0.1
+      version: 5.0.1
+    styled-components:
+      specifier: 6.3.11
+      version: 6.3.11
+    tailwindcss:
+      specifier: 4.3.3
+      version: 4.3.3
+
 importers:
 
   .:
     dependencies:
       '@emotion/react':
-        specifier: ^11.13.3
+        specifier: 'catalog:'
         version: 11.14.0(@types/react@18.3.28)(react@19.2.4)(supports-color@7.2.0)
       '@emotion/styled':
-        specifier: ^11.13.0
+        specifier: 'catalog:'
         version: 11.14.1(@emotion/react@11.14.0(@types/react@18.3.28)(react@19.2.4)(supports-color@7.2.0))(@types/react@18.3.28)(react@19.2.4)(supports-color@7.2.0)
       '@mui/material':
-        specifier: ^6.1.2
+        specifier: 'catalog:'
         version: 6.5.0(@emotion/react@11.14.0(@types/react@18.3.28)(react@19.2.4)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.28)(react@19.2.4)(supports-color@7.2.0))(@types/react@18.3.28)(react@19.2.4)(supports-color@7.2.0))(@types/react@18.3.28)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@reduxjs/toolkit':
-        specifier: ^2.8.2
+        specifier: 'catalog:'
         version: 2.11.2(react-redux@9.2.0(@types/react@18.3.28)(react@19.2.4)(redux@5.0.1))(react@19.2.4)
       next:
-        specifier: 16.4.6
+        specifier: 'catalog:'
         version: 16.4.6(@babel/core@7.29.16(supports-color@7.2.0))(babel-plugin-macros@3.1.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       oneliners:
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6
       react:
-        specifier: ^19.2.3
+        specifier: 'catalog:'
         version: 19.2.4
       react-code-blocks:
-        specifier: ^0.1.6
+        specifier: 'catalog:'
         version: 0.1.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       react-dom:
-        specifier: ^19.2.3
+        specifier: 'catalog:'
         version: 19.2.4(react@19.2.4)
       react-hook-form:
-        specifier: ^7.53.0
+        specifier: 'catalog:'
         version: 7.71.2(react@19.2.4)
       react-redux:
-        specifier: ^9.2.0
+        specifier: 'catalog:'
         version: 9.2.0(@types/react@18.3.28)(react@19.2.4)(redux@5.0.1)
       redux:
-        specifier: ^5.0.1
+        specifier: 'catalog:'
         version: 5.0.1
       styled-components:
-        specifier: ^6.1.15
+        specifier: 'catalog:'
         version: 6.3.11(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
     devDependencies:
       '@tailwindcss/postcss':
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5
       eslint:
-        specifier: ^9.39.5
+        specifier: 'catalog:'
         version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
       eslint-config-next:
-        specifier: 16.4.6
+        specifier: 'catalog:'
         version: 16.4.6(@typescript-eslint/parser@8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       react-prop-types:
-        specifier: ^0.4.0
+        specifier: 'catalog:'
         version: 0.4.0(react@19.2.4)
       tailwindcss:
-        specifier: ^4.3.3
+        specifier: 'catalog:'
         version: 4.3.3
 
 packages:

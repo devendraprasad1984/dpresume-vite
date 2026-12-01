@@ -10,26 +10,26 @@
     "lint": "eslint src --max-warnings 0"
   },
   "dependencies": {
-    "@emotion/react": "^11.13.3",
-    "@emotion/styled": "^11.13.0",
-    "@mui/material": "^6.1.2",
-    "@reduxjs/toolkit": "^2.8.2",
-    "next": "16.4.6",
-    "oneliners": "^1.0.6",
-    "react": "^19.2.3",
-    "react-code-blocks": "^0.1.6",
-    "react-dom": "^19.2.3",
-    "react-hook-form": "^7.53.0",
-    "react-redux": "^9.2.0",
-    "redux": "^5.0.1",
-    "styled-components": "^6.1.15"
+    "@emotion/react": "catalog:",
+    "@emotion/styled": "catalog:",
+    "@mui/material": "catalog:",
+    "@reduxjs/toolkit": "catalog:",
+    "next": "catalog:",
+    "oneliners": "catalog:",
+    "react": "catalog:",
+    "react-code-blocks": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "react-redux": "catalog:",
+    "redux": "catalog:",
+    "styled-components": "catalog:"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.5",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.4.6",
-    "react-prop-types": "^0.4.0",
-    "tailwindcss": "^4.3.3"
+    "@tailwindcss/postcss": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-next": "catalog:",
+    "react-prop-types": "catalog:",
+    "tailwindcss": "catalog:"
   },
   "packageManager": "pnpm@12.21.0"
 }

@@ -3,6 +3,11 @@
 Personal resume/portfolio site. **Next.js 16 (App Router, static export) + React 19**, plain
 **JavaScript** (no TypeScript), package manager **pnpm**. Hosted on **GitHub Pages** (no Vercel).
 
+Dependency versions are pinned exactly (no `^`) in the `catalog:` of `pnpm-workspace.yaml`;
+`package.json` refers to them as `"catalog:"` (`catalogMode: strict`, `saveExact: true`). To bump
+a dependency, edit the catalog and run `pnpm install`. The pnpm version stays pinned in
+`package.json#packageManager`, because pnpm can't read it from the catalog.
+
 ## Commands
 
 - `pnpm dev` — Next.js dev server.
