@@ -20,7 +20,7 @@ const HomeAppsWrapper = () => {
         <img src="/images/mf-1.webp" className="auto-image" alt="Micro-frontend architecture diagram"/>
         <div className="dp-compare">
           {architectureComparison.map((item) => (
-            <article key={item.id} className={`dp-compare__card dp-compare__card--${item.tone} reveal hover-lift`}>
+            <article key={item.id} className={`dp-compare__card dp-compare__card--${item.tone} hover-lift`}>
               <h4 className="dp-compare__title">{item.title}</h4>
               <p className="dp-compare__tagline">{item.tagline}</p>
 

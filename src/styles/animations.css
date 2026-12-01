@@ -76,22 +76,6 @@
 .anim-fade-left { animation-name: dp-fade-left; }
 .anim-scale-in { animation-name: dp-scale-in; }
 
-/* --- scroll reveal (driven by useReveal) ----------------------------------- */
-
-.reveal {
-  opacity: 0;
-  transform: translate3d(0, 24px, 0);
-  transition:
-    opacity 700ms var(--ease-out) calc(var(--stagger, 0) * 70ms),
-    transform 700ms var(--ease-out) calc(var(--stagger, 0) * 70ms);
-  will-change: opacity, transform;
-}
-
-.reveal[data-revealed] {
-  opacity: 1;
-  transform: none;
-}
-
 /* --- decorative ------------------------------------------------------------ */
 
 .anim-gradient-text {
@@ -189,12 +173,6 @@
   .anim-float,
   .anim-ring-pulse {
     animation: none !important;
-  }
-
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
   }
 
   .hover-lift,

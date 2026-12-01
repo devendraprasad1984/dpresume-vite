@@ -27,8 +27,6 @@ const Home = () => {
         .map((role, index) => (
         <li
           key={`role-${index}`}
-          className="reveal"
-          style={{"--stagger": Math.min(index, 6)}}
           dangerouslySetInnerHTML={{__html: role}}
         />
       ))}

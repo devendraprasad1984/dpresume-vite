@@ -26,8 +26,7 @@ const ProjectList = () => {
         return (
           <article
             key={project.id}
-            className={`dp-project dp-ranked-row reveal hover-lift${open ? " is-open" : ""}`}
-            style={{ "--stagger": index }}
+            className={`dp-project dp-ranked-row hover-lift${open ? " is-open" : ""}`}
           >
             <span className="dp-ranked__num" aria-hidden="true" />
             <button

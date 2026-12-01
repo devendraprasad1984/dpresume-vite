@@ -1372,7 +1372,7 @@ h1, h2, h3, h4,
   border-radius: var(--radius-sm);
   font-size: 0.78rem !important;
   font-weight: 700;
-  color: #f4eee0 !important;
+  color: #ffffff !important;
 }
 
 .dp-nav__link:hover {
@@ -1420,7 +1420,7 @@ input, textarea, select {
 
 [data-theme="dark"] .dp-nav {
   background: #0f2622;
-  border-color: rgba(244, 238, 224, 0.2);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .dp-name,
@@ -1470,7 +1470,7 @@ input, textarea, select {
   font-size: clamp(2.2rem, 5.5vw, 4rem);
   font-weight: 600;
   line-height: 1.05;
-  color: #f4eee0 !important;
+  color: #ffffff !important;
 }
 
 .dp-banner__title em {
@@ -1588,7 +1588,7 @@ input, textarea, select {
 }
 
 [data-theme="dark"] .dp-ranked__num::before {
-  -webkit-text-stroke-color: #f4eee0;
+  -webkit-text-stroke-color: #ffffff;
 }
 
 .dp-projects {
@@ -1670,7 +1670,7 @@ input, textarea, select {
 }
 
 [data-theme="dark"] .dp-role-list li::before {
-  -webkit-text-stroke-color: #f4eee0;
+  -webkit-text-stroke-color: #ffffff;
 }
 
 @media (max-width: 640px) {
@@ -1699,8 +1699,8 @@ input, textarea, select {
 .dp-nav .dp-theme-toggle {
   height: 36px;
   width: 36px;
-  background: rgba(244, 238, 224, 0.12);
-  border-color: rgba(244, 238, 224, 0.3);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
   box-shadow: none;
 }
 
@@ -1840,7 +1840,7 @@ input, textarea, select {
 
 footer.footer {
   background: #14231c;
-  color: #f4eee0;
+  color: #ffffff;
 }
 
 footer.footer .glass {
@@ -1855,11 +1855,11 @@ footer.footer h2,
 footer.footer strong,
 footer.footer a,
 footer.footer .hyperlink {
-  color: #f4eee0 !important;
+  color: #ffffff !important;
 }
 
 footer.footer .dp-footer-group .hyperlink:hover {
-  background: rgba(244, 238, 224, 0.12) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
   color: #fff !important;
 }
 

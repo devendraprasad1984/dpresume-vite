@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 
 const FONT_SIZE = 16;
-const COLORS = ["#f4eee0", "#f2abc2", "#ed9b65", "#9bb58b"];
+const COLORS = ["#ffffff", "#f2abc2", "#ed9b65", "#9bb58b"];
 
 const PHRASES = [
   ["There\u2019s a better way.", "Let\u2019s build it."],

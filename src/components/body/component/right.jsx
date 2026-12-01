@@ -8,7 +8,7 @@ const panels = [LiveApps, Community, Skills, Industry];
 const Right = () => {
   return <div className="col gap10">
     {panels.map((Panel, index) => (
-      <div key={Panel.name} className="reveal" style={{"--stagger": index + 1}}>
+      <div key={Panel.name}>
         <Panel/>
       </div>
     ))}

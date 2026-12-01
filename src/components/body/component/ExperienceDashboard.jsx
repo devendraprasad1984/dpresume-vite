@@ -72,8 +72,8 @@ const ExperienceDashboard = () => {
           return (
             <div
               key={`${stat.label}-${index}`}
-              className="dp-exp-dash__card reveal "
-              style={{"--stat-color": color, "--stagger": Math.min(index, 6)}}
+              className="dp-exp-dash__card"
+              style={{"--stat-color": color}}
             >
               <div className="dp-exp-dash__value" style={{color}}>
                 {stat.value}

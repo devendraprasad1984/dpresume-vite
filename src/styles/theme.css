@@ -10,7 +10,7 @@
   /* --- new primitives --- */
   --brand: #132e29;
   --brand-strong: #244c3f;
-  --brand-soft: #e9e4d3;
+  --brand-soft: #eef0ef;
   --accent: #ed9b65;
   --accent-soft: #f7e3d3;
 
@@ -22,20 +22,20 @@
   --warn: #b45309;
   --warn-soft: rgba(180, 83, 9, 0.12);
 
-  --surface: #faf6ea;
-  --surface-2: #f4eee0;
-  --surface-sunken: #ece5d2;
-  --surface-glass: rgba(250, 246, 234, 0.9);
+  --surface: #ffffff;
+  --surface-2: #f7f7f7;
+  --surface-sunken: #efefef;
+  --surface-glass: rgba(255, 255, 255, 0.9);
   --surface-glass-border: rgba(19, 46, 41, 0.14);
 
-  --page-bg: #f4eee0;
+  --page-bg: #ffffff;
   --page-glow-1: transparent;
   --page-glow-2: transparent;
 
   --text-strong: #132e29;
   --text-body: #262626;
   --text-muted: #555c53;
-  --text-on-brand: #f4eee0;
+  --text-on-brand: #ffffff;
 
   --border-soft: rgba(19, 46, 41, 0.16);
   --border-strong-soft: rgba(19, 46, 41, 0.32);
@@ -57,7 +57,7 @@
   /* --- legacy token re-points --- */
   --app-text-color: #262626;
   --app-font-color: #262626;
-  --app-bg-color: #f4eee0;
+  --app-bg-color: #ffffff;
   --center-body-bg-color: transparent;
   --app-bg-left-color: transparent;
   --app-bg-center-color: transparent;
@@ -66,17 +66,17 @@
   --app-bg-footer: transparent;
   --footer-text-color: #555c53;
   --border-color: rgba(19, 46, 41, 0.16);
-  --color-slate-blue: rgba(250, 246, 234, 0.9);
-  --color-slate-lighter-blue: #e9e4d3;
+  --color-slate-blue: rgba(255, 255, 255, 0.9);
+  --color-slate-lighter-blue: #eef0ef;
   --hyperlink-color: #132e29;
   --acitve-link-bg-color: #132e29;
-  --acitve-link-text-color: #f4eee0;
-  --hover-bg-color: #e9e4d3;
+  --acitve-link-text-color: #ffffff;
+  --hover-bg-color: #eef0ef;
   --hover-color: #132e29;
   --primary-button-color: #ed9b65;
   --primary-button-color-hover: #e08a50;
-  --code-bg: #ece5d2;
-  --background-color: #f4eee0;
+  --code-bg: #efefef;
+  --background-color: #ffffff;
 }
 
 [data-theme="dark"] {

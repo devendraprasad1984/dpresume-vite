@@ -7,8 +7,7 @@ const CertsView = () => {
       {certs.map((cert, index) => (
         <a
           key={cert}
-          className="dp-cert reveal"
-          style={{"--stagger": index + 1}}
+          className="dp-cert"
           href={`/images/${cert}`}
           target="_blank"
           rel="noreferrer"
