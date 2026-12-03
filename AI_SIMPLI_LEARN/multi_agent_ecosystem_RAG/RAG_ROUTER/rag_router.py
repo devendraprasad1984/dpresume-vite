@@ -1,5 +1,8 @@
 """
 Agentic RAG: Router-Retriever System with PDF and Web Search Tools
+https://platform.openai.com/
+https://app.tavily.com/onboarding
+
 ==================================================================
 
 A two-agent CrewAI system that answers a user question from the most suitable
