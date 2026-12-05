@@ -57,9 +57,17 @@ Principal frontend engineer, architect and engineering leader focused on scalabl
 - Syntel Inc (1.3 years), Software Engineer; 9 Dimensions; freelance developer; software developer at DAVIM (VBA, VB6).
 
 ## Certifications
+- Professional Certificate Program in Agentic-AI and Multi-Agent systems, from IIT patna, id: 202680690
 - Foundations of AI & Agentic AI, Simplilearn (20 Sep 2026)
 - Advanced Generative AI Development on AWS, AWS Training and Certification (15 Jul 2026)
 - Building Advanced Agentic Systems on AWS, AWS Training and Certification (20 Jul 2026)
+- Generative AI Tech Stack and Prompt Engineering
+- Multi-Agent ecosystem
+- Model Context and tooling protocol
+- Metrics, GTM and ROI
+- Agent UX Design and Transparency
+- Dev tools and Product readiness
+- 
 
 ## Education
 - PGDITM, Symbiosis, Pune (2017)
