@@ -457,6 +457,240 @@ a.skill-label:hover {
   opacity: 1;
 }
 
+.dp-certs__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dp-certs__head .dp-card__title {
+  margin-bottom: 0;
+}
+
+/* classed so button.css' global `button` rule is overridden; color needs !important */
+.dp-certs__cta {
+  display: inline-flex;
+  width: auto;
+  height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--text-on-brand) !important;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+
+.dp-certs__cta:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-brand);
+}
+
+.dp-certs__cta:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* --- certificates modal / carousel ------------------------------------------ */
+
+html:has(.dp-cert-modal[open]) {
+  overflow: hidden;
+}
+
+.dp-cert-modal {
+  margin: auto;
+  width: min(1100px, 94vw);
+  max-width: none;
+  height: min(860px, 92vh);
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-body);
+  box-shadow: var(--shadow-lg);
+}
+
+.dp-cert-modal::backdrop {
+  background: rgba(8, 11, 20, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.dp-cert-modal__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.dp-cert-modal__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dp-cert-modal__title {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--text-strong);
+}
+
+.dp-cert-modal__count {
+  margin-left: auto;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.dp-cert-modal__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-strong) !important;
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: background 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+.dp-cert-modal__icon:hover {
+  background: var(--brand);
+  color: var(--text-on-brand) !important;
+}
+
+.dp-cert-modal__icon:focus-visible,
+.dp-cert-modal__thumb:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.dp-cert-modal__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dp-cert-modal__nav {
+  width: 46px;
+  height: 46px;
+  font-size: 1.8rem;
+}
+
+.dp-cert-modal__track {
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.dp-cert-modal__track::-webkit-scrollbar {
+  display: none;
+}
+
+.dp-cert-modal__slide {
+  flex: 0 0 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.dp-cert-modal__slide img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+}
+
+.dp-cert-modal__thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px;
+  flex: 0 0 auto;
+}
+
+.dp-cert-modal__thumb {
+  display: block;
+  flex: 0 0 auto;
+  min-width: 0;
+  width: 72px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-2);
+  opacity: 0.55;
+  transition: opacity 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+
+.dp-cert-modal__thumb:hover,
+.dp-cert-modal__thumb[aria-current="true"] {
+  opacity: 1;
+}
+
+.dp-cert-modal__thumb[aria-current="true"] {
+  border-color: var(--brand);
+}
+
+.dp-cert-modal__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .dp-cert-modal__panel {
+    padding: 10px;
+  }
+
+  /* on phones, swipe the track; overlay the arrows so the image keeps full width */
+  .dp-cert-modal__nav {
+    position: absolute;
+    z-index: 1;
+    width: 38px;
+    height: 38px;
+    font-size: 1.4rem;
+    opacity: 0.85;
+  }
+
+  .dp-cert-modal__nav--prev {
+    left: 4px;
+  }
+
+  .dp-cert-modal__nav--next {
+    right: 4px;
+  }
+}
+
 /* --- footer ----------------------------------------------------------------- */
 
 .footer {
