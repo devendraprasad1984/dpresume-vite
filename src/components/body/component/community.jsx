@@ -11,7 +11,7 @@ const oneliners = <div className="col gap1">
 const Community = () => {
   return <div className="dp-card hover-lift anim-shimmer">
     <div className="dp-card__title">Community</div>
-    {PrintList([oneliners], "counter-color-peach", "grid2x2")}
+    {PrintList([oneliners], "counter-color-peach", "")}
   </div>;
 };
 

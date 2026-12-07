@@ -16,7 +16,7 @@ const appLinks = apps.map((app) => (
 const LiveApps = () => {
   return <div className="dp-card hover-lift anim-shimmer">
     <div className="dp-card__title">Live Apps</div>
-    {PrintList(appLinks, "counter-color-peach", "grid2x2")}
+    {PrintList(appLinks, "counter-color-peach", "")}
   </div>;
 };
 

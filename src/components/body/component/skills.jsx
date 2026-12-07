@@ -5,7 +5,7 @@ const skills = ["Javascript", "typescript", "NextJs16", "React19", "AEM", "Pytho
 const Skills = () => {
   return <div className="dp-card hover-lift anim-shimmer">
     <div className="dp-card__title">Skills</div>
-    {PrintList(skills, "counter-color-light-blue", "flix")}
+    {PrintList(skills, "", "")}
   </div>;
 };
 

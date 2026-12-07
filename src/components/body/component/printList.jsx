@@ -1,9 +1,13 @@
 export const PrintIt = (list = [], classes = "") => {
   return list.map((li, index) => {
     if (typeof li !== "string") {
-      return <li key={"item-" + index} className={`wid100 ${classes}`}>{li}</li>;
+      return <li key={"item-" + index} className={`wid100 ${classes}`}>
+        <span style={{fontWeight: "bold"}}>{String(index+1).padStart(2, '0')}</span> - <span>{li}</span>
+      </li>;
     }
-    return <li key={li} className={`wid100 ${classes}`}><span className="skill-label wt600">{li}</span></li>;
+    return <li key={li} className={`wid100 ${classes}`}>
+      <span style={{fontWeight: "bold"}}>{String(index+1).padStart(2, '0')}</span> - <span>{li}</span>
+    </li>;
   });
 };
 
