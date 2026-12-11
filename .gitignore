@@ -44,3 +44,7 @@ opt/
 
 
 .playwright-mcp/
+
+# Playwright
+/playwright-report/
+/test-results/

@@ -33,3 +33,4 @@ catalog:
   eslint-config-next: 16.4.6
   react-prop-types: 0.4.0
   tailwindcss: 4.3.3
+  '@playwright/test': 1.65.2
