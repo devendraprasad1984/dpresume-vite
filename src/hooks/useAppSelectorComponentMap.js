@@ -10,7 +10,7 @@ const LazyVanillaJSHome = dynamic(() => import("../apps/vanila-js/vanila-js-home
 const LazyVanillaJSRedux = dynamic(() => import("../apps/vanila-js-redux/vanila-js-redux.jsx"), {ssr: false});
 const JSSampleFunctionOutput = dynamic(() => import("../apps/jsTests/jsTests.jsx"), {ssr: false});
 const ReduxCounterApp = dynamic(() => import("../apps/redux-app/main.jsx"), {ssr: false});
-const ContextSampleApp = dynamic(() => import("../apps/context-app/main.jsx"), {ssr: false});
+const LazyContextSampleApp = dynamic(() => import("../apps/context-app/main.jsx"), {ssr: false});
 
 export const appMap = {
   [appEnum[appEnum.appKeys.netflix]]: LazyNetFlix,
@@ -20,7 +20,7 @@ export const appMap = {
   [appEnum[appEnum.appKeys.vanillJSRedux]]: LazyVanillaJSRedux,
   [appEnum[appEnum.appKeys.JSApps]]: JSSampleFunctionOutput,
   [appEnum[appEnum.appKeys.ReduxCounterApp]]: ReduxCounterApp,
-  [appEnum[appEnum.appKeys.ContextSimpleApp]]: ContextSampleApp,
+  [appEnum[appEnum.appKeys.ContextSimpleApp]]: LazyContextSampleApp,
 };
 
 const useAppSelectorComponentMap = ({currentApp}) => {
