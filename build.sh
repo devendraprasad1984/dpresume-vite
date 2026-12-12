@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 DIST_DIR=dist
-PAGES_REPO="${PAGES_REPO:-/Users/dpras01/dp/me/devendraprasad1984.github.io}"
+PAGES_REPO="${PAGES_REPO:-/Users/devendra/workspace/code/devendraprasad1984.github.io}"
 
 # Start from a clean slate; ./dist is recreated by the export and kept afterwards.
 rm -rf out/ "$DIST_DIR/"
