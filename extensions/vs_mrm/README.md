@@ -1,16 +1,16 @@
 # Multi-Repo Merge (VS Code)
 
-A local VS Code extension. It shows every open Git repository in one table, with a **Merge** button on each row. It's the VS Code version of the IntelliJ plugin in `andor_ij/multi-repo-merge-plugin`.
+A local VS Code extension. It shows every open Git repository in one table, with a **Merge** button on each row.
+![alt text](image-1.png)
 
-It isn't published, and it's never committed: `vscode-plugins/.gitignore` ignores everything.
 
-## What it does
+## Buy me a coffee
+UPI for Indian developers: upi id: iamdev007@ptyes
+ ![alt text](image.png)
+
+## What it does`
 
 Run **Git: Merge Across Repositories…** from the Command Palette (⇧⌘P), or click the merge icon in the Source Control title bar.
-
-| | Repository | Branch | Merge from | ↓ Behind ↑ Ahead | Status | |
-|---|---|---|---|---|---|---|
-| ☑ | andor-nextjs | DISC-35-headless-app | origin/develop | ↓3 ↑7 | 3 commits to merge | **Merge** |
 
 - **Merge from** (toolbar) and **Apply to All** set the source branch for every row. The choice is saved per workspace and defaults to `origin/develop`. Each row can also be changed separately; its field suggests that repository's remote and local branches.
 - **Merge** (per row) or **Merge Checked** asks for confirmation. It then saves open files and runs `git merge --autostash --no-edit <branch>` in each repository, in parallel.
@@ -20,14 +20,10 @@ Run **Git: Merge Across Repositories…** from the Command Palette (⇧⌘P), or
 - **Refresh** re-reads every repository. The table also refreshes itself when a repository changes, and when you return to the tab.
 - **Merge is disabled** when the branch is already up to date, HEAD is detached, a rebase, merge, cherry-pick or revert is in progress, or the source branch doesn't exist.
 
-## Opening several repositories
-
-VS Code only lists repositories that are open in the window. To see the three AndOr repos together, open `../andor-repos.code-workspace` (File › Open Workspace from File…).
-
 ## Install
 
 ```sh
-cd ~/dp/code/andor_ij/vscode-plugins/multi-repo-merge
+cd /multi-repo-merge
 npm install
 npm run package          # creates dist/multi-repo-merge.vsix
 code --install-extension dist/multi-repo-merge.vsix
@@ -59,3 +55,11 @@ To debug, open this folder in VS Code and press F5 (**Run Extension**). That sta
 - **No merge options in the table.** It can't use `--no-ff`, `--squash`, a custom message or rebase. Use **Git: Merge…** (or the terminal) for those.
 - **Fast-forwards when possible.** Git's defaults apply, so a branch that's only behind moves forward without a merge commit, just as `git merge` does.
 - **Closes on window reload.** The table isn't restored when the VS Code window reloads; run the command again.
+
+## Upcoming
+
+- **simplified way to commit and view changes**
+- **diff viewer gui based**
+- **progress bar on updates**
+- **workspace manager across repos**
+

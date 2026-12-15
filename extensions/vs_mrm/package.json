@@ -2,7 +2,7 @@
   "name": "multi-repo-merge",
   "displayName": "Multi-Repo Merge",
   "description": "Merge a branch into every open Git repository from one table, with a Merge button on each row.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "devendraprasad1984",
   "private": true,
   "license": "UNLICENSED",
