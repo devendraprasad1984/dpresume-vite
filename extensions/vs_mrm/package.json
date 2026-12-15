@@ -1,0 +1,50 @@
+{
+  "name": "multi-repo-merge",
+  "displayName": "Multi-Repo Merge",
+  "description": "Merge a branch into every open Git repository from one table, with a Merge button on each row.",
+  "version": "0.1.0",
+  "publisher": "Devendra Prasad (devendraprasad1984@gmail.com)",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "multiRepoMerge.open",
+        "title": "Merge Across Repositories…",
+        "category": "Git",
+        "icon": "$(git-merge)"
+      }
+    ],
+    "menus": {
+      "scm/title": [
+        {
+          "command": "multiRepoMerge.open",
+          "when": "scmProvider == git",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "typecheck": "tsc -p jsconfig.json && tsc -p media/jsconfig.json",
+    "package": "mkdir -p dist && vsce package --skip-license --allow-missing-repository --out dist/multi-repo-merge.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/vscode": "~1.95.0",
+    "@vscode/vsce": "^3.6.0",
+    "typescript": "^5.9.0"
+  }
+}
