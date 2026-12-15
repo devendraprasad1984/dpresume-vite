@@ -3,7 +3,7 @@
   "displayName": "Multi-Repo Merge",
   "description": "Merge a branch into every open Git repository from one table, with a Merge button on each row.",
   "version": "0.1.0",
-  "publisher": "Devendra Prasad (devendraprasad1984@gmail.com)",
+  "publisher": "devendraprasad1984",
   "private": true,
   "license": "UNLICENSED",
   "engines": {
