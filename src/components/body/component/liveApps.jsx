@@ -8,7 +8,7 @@ const apps = [
 ];
 
 const appLinks = apps.map((app) => (
-  <a key={app.label} className="skill-label wt600 link-sweep" href={app.href} target="_blank" rel="noreferrer">
+  <a key={app.label} className="skill-label wt600 link-sweep" href={app.href} target="_blank">
     {app.label}
   </a>
 ));
