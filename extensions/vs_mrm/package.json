@@ -2,10 +2,14 @@
   "name": "multi-repo-merge",
   "displayName": "Multi-Repo Merge",
   "description": "Merge a branch into every open Git repository from one table, with a Merge button on each row.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "devendraprasad1984",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "FREE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devendraprasad1984/dpresume-vite.git"
+  },
   "engines": {
     "vscode": "^1.95.0"
   },
