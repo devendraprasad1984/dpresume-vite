@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="zed-mrm-token" content="__ZED_MRM_TOKEN__" />
+  <title>Multi-Repo Merge — Zed Companion</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>Multi-Repo Merge</h1>
+      <span class="badge">Zed</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="merge" role="tab" aria-selected="true">Merge &amp; Sync</button>
+      <button type="button" class="tab" data-tab="log" role="tab" aria-selected="false">Log</button>
+    </nav>
+    <div class="workspace-meta">
+      <span id="workspace-roots" class="mono muted"></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- MERGE TAB -->
+    <section id="tab-merge" class="tab-panel active">
+      <div class="toolbar">
+        <label for="source-input">Merge from:</label>
+        <input id="source-input" type="text" list="all-sources" spellcheck="false" autocomplete="off" placeholder="origin/develop" />
+        <datalist id="all-sources"></datalist>
+        <button id="apply-all" type="button" class="secondary">Apply to All</button>
+        <div class="spacer"></div>
+        <button id="fetch-all" type="button" class="secondary">Fetch All</button>
+        <button id="refresh" type="button" class="secondary">Refresh</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="check"><input id="check-all" type="checkbox" aria-label="Select all mergeable repositories" /></th>
+              <th>Repository</th>
+              <th>Current branch</th>
+              <th>Merge from</th>
+              <th class="center">Behind / ahead</th>
+              <th>Status</th>
+              <th class="action">Merge</th>
+              <th class="action">Commit</th>
+              <th class="action">Push</th>
+            </tr>
+          </thead>
+          <tbody id="repo-rows"></tbody>
+        </table>
+        <div id="empty-repos" class="empty" hidden>No Git repositories found under the current workspace roots.</div>
+      </div>
+
+      <footer class="footer-bar">
+        <div class="hook-options">
+          <label class="checkbox-label" title="Commit with --no-verify, core.hooksPath=/dev/null, and HUSKY=0">
+            <input id="bypass-hooks" type="checkbox" />
+            Bypass Git hooks
+          </label>
+          <label class="checkbox-label" title="Push with --no-verify, core.hooksPath=/dev/null, and HUSKY=0">
+            <input id="bypass-push-hooks" type="checkbox" />
+            Bypass hooks on push
+          </label>
+        </div>
+        <div class="bulk-actions">
+          <button id="commit-all" type="button" class="secondary">Commit All</button>
+          <button id="push-all" type="button" class="secondary">Push All</button>
+          <button id="merge-checked" type="button" class="primary">Merge Checked</button>
+        </div>
+      </footer>
+      <p class="hint muted">
+        Commit stages every change (<code>git add --all</code>, untracked files included). Merge runs <code>git merge --autostash --no-edit</code>.
+        Push sends the current branch to its upstream (or creates it on <code>origin</code>), never forced.
+      </p>
+      <div id="banner" class="banner" hidden></div>
+    </section>
+
+    <!-- LOG TAB -->
+    <section id="tab-log" class="tab-panel" hidden>
+      <div class="toolbar">
+        <label for="log-repo">Repository:</label>
+        <select id="log-repo"></select>
+        <label for="log-scope">Show:</label>
+        <select id="log-scope">
+          <option value="ALL">Local and remote</option>
+          <option value="CURRENT">Current branch</option>
+          <option value="LOCAL">All local branches</option>
+          <option value="REMOTE">All remote branches</option>
+        </select>
+        <input id="log-search" type="search" placeholder="Search hash, author, message, branch" />
+        <button id="log-refresh" type="button" class="secondary">Refresh</button>
+        <span id="log-count" class="muted"></span>
+        <div class="spacer"></div>
+        <button id="log-copy-hash" type="button" class="secondary" disabled>Copy Hash</button>
+        <button id="log-copy-patch" type="button" class="secondary" disabled>Copy as Patch</button>
+        <button id="log-save-patch" type="button" class="secondary" disabled>Save Patch…</button>
+      </div>
+
+      <div class="log-layout">
+        <div class="table-wrap log-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="check"><input id="log-check-all" type="checkbox" aria-label="Select visible commits" /></th>
+                <th>Hash</th>
+                <th>Message</th>
+                <th>Author</th>
+                <th>Date</th>
+                <th>Kind</th>
+                <th>Refs</th>
+              </tr>
+            </thead>
+            <tbody id="log-rows"></tbody>
+          </table>
+        </div>
+
+        <div class="log-details-grid">
+          <div class="panel-box">
+            <div class="panel-header">
+              <span>Changed files</span>
+              <span class="muted small">Click file to view diff</span>
+            </div>
+            <ul id="log-files" class="file-list"></ul>
+          </div>
+          <div class="panel-box">
+            <div class="panel-header">
+              <span id="detail-title">Commit details</span>
+              <button id="open-difftool" type="button" class="secondary small-btn" hidden>Open git difftool</button>
+            </div>
+            <pre id="log-detail" class="detail-pre"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- COMMIT DIALOG -->
+  <dialog id="commit-dialog">
+    <form method="dialog" id="commit-form">
+      <h2>Commit Across Repositories</h2>
+      <pre id="commit-summary" class="dialog-summary"></pre>
+      <label for="commit-message">Commit message:</label>
+      <textarea id="commit-message" rows="4" required placeholder="Enter commit message…"></textarea>
+      <label class="checkbox-label">
+        <input id="dialog-bypass-hooks" type="checkbox" />
+        Bypass Git hooks (--no-verify, skip pre-commit, commit-msg &amp; husky)
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="commit-cancel" class="secondary">Cancel</button>
+        <button type="submit" class="primary">Commit</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- CONFIRM DIALOG -->
+  <dialog id="confirm-dialog">
+    <form method="dialog" id="confirm-form">
+      <h2 id="confirm-title">Confirm</h2>
+      <pre id="confirm-summary" class="dialog-summary"></pre>
+      <div class="dialog-actions">
+        <button type="button" id="confirm-cancel" class="secondary">Cancel</button>
+        <button type="submit" id="confirm-ok" class="primary">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

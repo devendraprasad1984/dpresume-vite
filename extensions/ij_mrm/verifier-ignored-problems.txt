@@ -1,0 +1,7 @@
+# Plugin Verifier false positive on IntelliJ 2026.3: it cannot read classes of the intellij.platform.vcs.dvcs module
+# (moved into plugins/platform-vcs-plugin), and reports the same package missing for the IDE's own git4idea.repo.GitRepository.
+dev.dpras.multirepomerge:(?s).*com\.intellij\.dvcs\.repo.*
+# Same blind spot for the public intellij.platform.vcs and intellij.platform.vcs.impl modules of that plugin, declared in plugin.xml
+# and used by the bundled Git plugin too. VcsDirtyScopeManager is in modules/intellij.platform.vcs.jar, VcsNotifier in
+# modules/intellij.platform.vcs.impl.jar. Note: the verifier parses every line here as a regex, comments included.
+dev.dpras.multirepomerge:(?s).*com\.intellij\.openapi\.vcs\.(VcsNotifier|changes\.VcsDirtyScopeManager)\b.*

@@ -1,0 +1,63 @@
+<idea-plugin>
+  <id>dev.dpras.multirepomerge</id>
+  <name>Multi-Repo Merge</name>
+  <vendor>dpras01</vendor>
+  <description><![CDATA[
+    Shows every Git repository of the project in one table, with its current branch, the branch to merge from,
+    how far behind and ahead it is, and a Merge button per row. Merges use IntelliJ's own merge
+    (smart stash of local changes, the conflict resolver, and rollback across repositories).
+    Each row also has a Commit button, and Commit All commits every repository with local changes using one message;
+    tick <b>Bypass Git hooks</b> to commit with <code>--no-verify</code> (pre-commit, commit-msg and husky hooks skipped).
+    Push and Push All send the current branch to its upstream (never forced); tick <b>Bypass hooks on push</b> to skip pre-push hooks.
+    The <b>Log</b> button opens (or focuses) a Log tab with the commit history of any repository in the project:
+    current branch, local, remote or all branches, with author, date and refs, search, copy hash/message/author,
+    and Create Patch / Copy as Patch for the selected commits.
+    Works on its own: it needs only the bundled Git plugin, no other workspace plugin.
+    Open it as a window from <b>Git › Merge Across Repositories…</b>, or dock it: the <b>Multi-Repo Merge</b> tool window
+    (bottom bar, or <b>Git › Show Multi-Repo Merge Tool Window</b>) holds the same table and can be docked, floated or split.
+  ]]></description>
+
+  <dependencies>
+    <plugin id="com.intellij.modules.platform"/>
+    <plugin id="Git4Idea"/>
+    <module name="intellij.vcs.git.backend"/>
+    <module name="intellij.vcs.git.shared"/>
+    <module name="intellij.platform.vcs.dvcs"/>
+    <module name="intellij.platform.vcs"/>
+    <module name="intellij.platform.vcs.impl"/>
+  </dependencies>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <toolWindow id="Multi-Repo Merge"
+                factoryClass="dev.dpras.multirepomerge.MultiRepoMergeToolWindow"
+                anchor="bottom"
+                secondary="false"
+                canCloseContents="true"
+                doNotActivateOnStart="true"
+                icon="AllIcons.Vcs.Merge"/>
+  </extensions>
+
+  <actions>
+    <action id="MultiRepoMerge.Open"
+            class="dev.dpras.multirepomerge.MultiRepoMergeAction"
+            text="Merge Across Repositories…"
+            description="Merge a branch into the current branch of each Git repository, from one table"
+            icon="AllIcons.Vcs.Merge">
+      <add-to-group group-id="Git.MainMenu" anchor="after" relative-to-action="Git.Merge"/>
+    </action>
+    <action id="MultiRepoMerge.ShowToolWindow"
+            class="dev.dpras.multirepomerge.MultiRepoMergeToolWindowAction"
+            text="Show Multi-Repo Merge Tool Window"
+            description="Show the dockable Multi-Repo Merge tool window"
+            icon="AllIcons.Vcs.Merge">
+      <add-to-group group-id="Git.MainMenu" anchor="after" relative-to-action="MultiRepoMerge.Open"/>
+    </action>
+    <action id="MultiRepoMerge.ShowLog"
+            class="dev.dpras.multirepomerge.MultiRepoLogAction"
+            text="Multi-Repo Log"
+            description="Open the Log tab: commit history of any Git repository in the project"
+            icon="AllIcons.Vcs.History">
+      <add-to-group group-id="Git.MainMenu" anchor="after" relative-to-action="MultiRepoMerge.ShowToolWindow"/>
+    </action>
+  </actions>
+</idea-plugin>

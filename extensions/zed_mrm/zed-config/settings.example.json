@@ -1,0 +1,13 @@
+{
+  "context_servers": {
+    "multi-repo-merge": {
+      "command": "node",
+      "args": [
+        "/Users/devendra/workspace/code/dpresume-vite/extensions/zed_mrm/src/mcp-server.mjs"
+      ],
+      "env": {
+        "ZED_MRM_DEFAULT_SOURCE": "origin/develop"
+      }
+    }
+  }
+}

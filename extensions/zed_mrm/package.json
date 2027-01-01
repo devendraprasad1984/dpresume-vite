@@ -1,0 +1,19 @@
+{
+  "name": "zed-mrm",
+  "version": "0.1.0",
+  "description": "Multi-Repo Merge for Zed: MCP Context Server, local Web UI, Terminal UI, and CLI for managing multiple Git repositories.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "zed-mrm": "./src/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "web": "node ./src/cli.mjs web",
+    "tui": "node ./src/cli.mjs tui",
+    "mcp": "node ./src/mcp-server.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

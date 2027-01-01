@@ -1,0 +1,9 @@
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "cmd-shift-m": ["task::Spawn", { "task_name": "Multi-Repo Merge: Open TUI" }],
+      "cmd-alt-m": ["task::Spawn", { "task_name": "Multi-Repo Merge: Open Web UI" }]
+    }
+  }
+]
