@@ -170,7 +170,9 @@ zed-mrm log <repo> [--scope ALL|CURRENT|LOCAL|REMOTE] [--query <q>] [--limit <n>
 
 ## Troubleshooting
 
-- **Dev extension build fails in Zed:**
+- **Dev extension build fails in Zed (`running rustc: No such file or directory`):**
+  - **Restart Zed completely (`Cmd+Q` on macOS, then reopen Zed)** if you installed `rustup` while Zed was already running — Zed captures your shell `PATH` at startup and won't see `~/.cargo/bin/rustc` until restarted.
+  - If launching Zed from Spotlight/Dock still doesn't pick up `~/.cargo/bin`, ensure `. "$HOME/.cargo/env"` is in `~/.zshenv` (or launch Zed from a terminal where `which rustc` succeeds).
   - Run `zed: open log` from the Command Palette, or launch Zed from a terminal with `zed --foreground` to inspect compiler errors.
   - Ensure `rustup` (not only Homebrew `rust`) is installed and `rustup target list --installed` includes `wasm32-wasip2`.
   - Confirm `cargo build --release --target wasm32-wasip2` succeeds directly in the `zed_mrm` directory.
