@@ -48,3 +48,7 @@ opt/
 # Playwright
 /playwright-report/
 /test-results/
+
+
+# graphify
+/graphify-out/

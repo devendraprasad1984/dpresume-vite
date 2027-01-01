@@ -10,7 +10,15 @@
     "lint": "eslint src --max-warnings 0",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "graphify:update": "GRAPHIFY_OUT=\"$PWD/graphify-out\" graphify update src",
+    "graphify:rebuild": "GRAPHIFY_OUT=\"$PWD/graphify-out\" graphify update src --force",
+    "graphify:extract": "graphify extract src --code-only --out .",
+    "graphify:cluster": "graphify cluster-only .",
+    "graphify:watch": "GRAPHIFY_OUT=\"$PWD/graphify-out\" graphify watch src",
+    "graphify:bench": "graphify benchmark",
+    "graphify:god-nodes": "graphify god-nodes",
+    "graphify:cycles": "graphify cycles"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "catalog:",
