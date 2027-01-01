@@ -301,6 +301,12 @@ tbody tr.selected { background: color-mix(in srgb, var(--accent) 16%, transparen
   font-size: 12px;
 }
 
+.panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .file-list {
   list-style: none;
   margin: 0;
@@ -314,6 +320,7 @@ tbody tr.selected { background: color-mix(in srgb, var(--accent) 16%, transparen
   font-family: var(--mono);
   font-size: 12px;
   cursor: pointer;
+  user-select: none;
 }
 
 .file-list li:hover { background: var(--surface-hover); }
@@ -327,6 +334,157 @@ tbody tr.selected { background: color-mix(in srgb, var(--accent) 16%, transparen
   overflow: auto;
   max-height: 300px;
   white-space: pre-wrap;
+}
+
+/* Diff Viewer rendering (both inline preview and full Diff Viewer modal) */
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.45;
+  table-layout: fixed;
+}
+
+.diff-table td {
+  padding: 1px 8px;
+  border-bottom: none;
+  vertical-align: top;
+}
+
+.diff-ln {
+  width: 48px;
+  min-width: 48px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+  opacity: 0.75;
+}
+
+.diff-code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff-split-sep {
+  border-left: 2px solid var(--border);
+}
+
+tr.diff-hunk td {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-weight: 600;
+}
+
+tr.diff-add td,
+td.diff-add {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+tr.diff-del td,
+td.diff-del {
+  background: color-mix(in srgb, var(--error) 18%, transparent);
+}
+
+td.diff-empty {
+  background: color-mix(in srgb, var(--muted) 7%, transparent);
+}
+
+.diff-notice {
+  padding: 16px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+dialog.diff-dialog {
+  max-width: 94vw;
+  width: 94vw;
+  height: 88vh;
+  padding: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+dialog.diff-dialog[open] {
+  display: flex;
+}
+
+.diff-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-wrap: wrap;
+}
+
+.diff-modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.diff-file-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.diff-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.diff-stats {
+  font-size: 12px;
+}
+
+.diff-stats .plus { color: var(--ok); margin-right: 6px; }
+.diff-stats .minus { color: var(--error); }
+
+.diff-modal-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.seg-btn {
+  border: none;
+  border-radius: 0;
+  padding: 3px 9px;
+  font-size: 11px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.diff-modal-body {
+  flex: 1;
+  overflow: auto;
+  background: var(--bg);
 }
 
 dialog {

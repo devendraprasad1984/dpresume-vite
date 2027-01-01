@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_SOURCE,
   LOG_SCOPES,
@@ -396,7 +397,7 @@ export function startMcpServer() {
 }
 
 // Run when invoked directly as main script
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   startMcpServer();
 }

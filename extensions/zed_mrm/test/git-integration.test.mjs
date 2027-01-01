@@ -150,6 +150,28 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
       assert.equal(auth.status, 200);
       const payload = await auth.json();
       assert.equal(payload.repositories.length, 2);
+
+      // Verify commit-detail + file-diff (normal commit and root commit)
+      const rootCommit = logData.entries[logData.entries.length - 1];
+      const rootDetailRes = await fetch(
+        `${url}api/commit-detail?repo=${encodeURIComponent(repoA)}&hash=${encodeURIComponent(rootCommit.hash)}`,
+        { headers: { 'X-Zed-Mrm-Token': token } },
+      );
+      assert.equal(rootDetailRes.status, 200);
+      const rootDetail = await rootDetailRes.json();
+      assert.ok(rootDetail.files.length >= 1);
+
+      const f0 = rootDetail.files[0];
+      const diffRes = await fetch(
+        `${url}api/file-diff?repo=${encodeURIComponent(repoA)}&parent=${encodeURIComponent(rootDetail.parent)}&hash=${encodeURIComponent(rootCommit.hash)}&path=${encodeURIComponent(f0.path)}&oldPath=${encodeURIComponent(f0.oldPath)}&status=${encodeURIComponent(f0.status)}`,
+        { headers: { 'X-Zed-Mrm-Token': token } },
+      );
+      assert.equal(diffRes.status, 200);
+      const diffPayload = await diffRes.json();
+      assert.equal(diffPayload.binary, false);
+      assert.match(diffPayload.diff, /@@ -0,0 \+1/);
+      assert.equal(diffPayload.before, '');
+      assert.match(diffPayload.after, /init/);
     } finally {
       server.close();
     }

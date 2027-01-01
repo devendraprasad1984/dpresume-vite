@@ -2,9 +2,13 @@
 
 Manage multiple Git repositories in one place from **Zed** — companion to [`ij_mrm`](../ij_mrm) (IntelliJ) and [`vs_mrm`](../vs_mrm) (VS Code).
 
-## Architecture
+## Architecture & Where the UI Lives
 
-Zed's extension API (`zed_extension_api`, compiled to `wasm32-wasip2`) does not allow extensions to render custom GUI panels, tables, buttons, dialogs, or webviews inside the editor. To bring the full multi-repo workflow to Zed, `zed_mrm` pairs a **Zed Wasm/MCP Extension** with a **Local Web UI** and an interactive **Terminal UI (TUI) / CLI**, all powered by a single zero-dependency Node.js engine (`src/logic.mjs` + `src/git.mjs`):
+Zed's extension API (`zed_extension_api`, compiled to `wasm32-wasip2`) does not allow extensions to render custom GUI panels, sidebar views, tables, buttons, dialogs, or webviews inside the editor.
+
+> **Important:** Installing `zed_mrm` as a Zed Dev Extension does **not** add a new sidebar icon or native table panel inside Zed — it registers the **`multi-repo-merge` MCP Context Server** in Zed's **Agent Panel**. To use the interactive table UI, launch the **Terminal TUI** inside Zed's terminal (`zed-mrm tui` or `Cmd+Shift+M`) or the **Local Web UI** in your browser (`zed-mrm web` or `Cmd+Alt+M`).
+
+To bring the full multi-repo workflow to Zed, `zed_mrm` pairs three interfaces powered by one zero-dependency Node.js engine (`src/logic.mjs` + `src/git.mjs`):
 
 1. **Zed Extension + MCP Context Server** (`extension.toml`, `Cargo.toml`, `src/lib.rs`, `src/mcp-server.mjs`)
    - Registers `[context_servers.multi-repo-merge]` in Zed's Agent Panel with tools:
@@ -77,12 +81,11 @@ cargo build --release --target wasm32-wasip2
 1. Open **Zed**.
 2. Open the Command Palette (`Cmd+Shift+P` on macOS, `Ctrl+Shift+P` on Linux/Windows).
 3. Run **`zed: install dev extension`** (or open **`zed: extensions`** and click **Install Dev Extension**).
-4. Select the root directory of this extension (the folder containing `extension.toml`):
-   `.../zed_mrm`
+4. Select the **root directory** of this extension (the folder containing `extension.toml`), e.g. `.../zed_mrm` — **do not** select `target/wasm32-wasip2/release`.
 5. Zed compiles the Rust crate to Wasm and registers the `multi-repo-merge` MCP context server.
 
 > **Using the MCP server in Zed's Agent Panel:**
-> Open the Agent Panel settings (`Settings → AI → MCP Servers` or `settings.json`) and enable `multi-repo-merge`. You can optionally configure workspace roots and default branch in `~/.config/zed/settings.json`:
+> Open the Agent Panel settings (`Settings → AI → MCP Servers` or `settings.json`) and enable `multi-repo-merge`. When using the Dev Extension, configure only `"settings"` under `"multi-repo-merge"` (you do not need `"command"`/`"args"`):
 >
 > ```json
 > {
@@ -176,9 +179,12 @@ zed-mrm log <repo> [--scope ALL|CURRENT|LOCAL|REMOTE] [--query <q>] [--limit <n>
   - Run `zed: open log` from the Command Palette, or launch Zed from a terminal with `zed --foreground` to inspect compiler errors.
   - Ensure `rustup` (not only Homebrew `rust`) is installed and `rustup target list --installed` includes `wasm32-wasip2`.
   - Confirm `cargo build --release --target wasm32-wasip2` succeeds directly in the `zed_mrm` directory.
-- **MCP server fails to start:**
+- **Dev extension fails with `No extension manifest found`:**
+  - Make sure you picked the root `zed_mrm` folder containing `extension.toml`, not `target/` or `target/wasm32-wasip2/release`.
+- **MCP server fails to start or times out (`Context server request timeout`):**
   - Ensure `node` (>= 20) is available on your `PATH`.
   - Pass explicit `workspace_roots` in `context_servers.multi-repo-merge.settings` (or `ZED_MRM_ROOTS` env var) if your repos are outside the process working directory.
+  - Run `zed: open log` and check `Zed.log` for `multi-repo-merge` messages.
 
 ---
 

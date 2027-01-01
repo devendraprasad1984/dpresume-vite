@@ -26,7 +26,7 @@ import {
   mergeRepo,
   pushRepo,
   readCommitDetail,
-  readFileDiff,
+  readFileDiffDetail,
   readLog,
 } from './git.mjs';
 import { loadPrefs, savePrefs } from './state.mjs';
@@ -316,8 +316,9 @@ export async function startWebServer(options) {
         const hash = reqUrl.searchParams.get('hash') || '';
         const filePath = reqUrl.searchParams.get('path') || '';
         const oldPath = reqUrl.searchParams.get('oldPath') || filePath;
-        const diff = await readFileDiff(repo, parent, hash, { oldPath, path: filePath });
-        json(res, 200, { diff });
+        const status = reqUrl.searchParams.get('status') || 'M';
+        const data = await readFileDiffDetail(repo, parent, hash, { status, oldPath, path: filePath });
+        json(res, 200, data);
         return;
       }
 

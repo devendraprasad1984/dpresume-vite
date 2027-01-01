@@ -50,7 +50,22 @@
   const logFilesList = byId('log-files');
   const logDetailPre = byId('log-detail');
   const detailTitleEl = byId('detail-title');
+  const openDiffModalBtn = byId('open-diff-modal');
   const openDifftoolBtn = byId('open-difftool');
+
+  const diffDialog = byId('diff-dialog');
+  const diffStatusBadge = byId('diff-status-badge');
+  const diffFileTitle = byId('diff-file-title');
+  const diffCommitMeta = byId('diff-commit-meta');
+  const diffStatsEl = byId('diff-stats');
+  const diffModeSplitBtn = byId('diff-mode-split');
+  const diffModeUnifiedBtn = byId('diff-mode-unified');
+  const diffPrevBtn = byId('diff-prev-file');
+  const diffNextBtn = byId('diff-next-file');
+  const diffCopyBtn = byId('diff-copy');
+  const diffExternalBtn = byId('diff-external');
+  const diffCloseBtn = byId('diff-close');
+  const diffModalBody = byId('diff-modal-body');
 
   const commitDialog = byId('commit-dialog');
   const commitForm = byId('commit-form');
@@ -86,6 +101,12 @@
   let activeDetail = null;
   /** @type {any} */
   let activeFile = null;
+  /** @type {any} */
+  let activeDiffData = null;
+  /** @type {'split' | 'unified'} */
+  let diffViewMode = 'split';
+  /** @type {Map<string, any>} */
+  const diffCache = new Map();
 
   // Tabs
   document.querySelectorAll('.tab').forEach((btn) => {
@@ -556,8 +577,11 @@
     selectedHashes.clear();
     activeDetail = null;
     activeFile = null;
+    activeDiffData = null;
+    diffCache.clear();
     logFilesList.replaceChildren();
     logDetailPre.textContent = '';
+    openDiffModalBtn.hidden = true;
     openDifftoolBtn.hidden = true;
     const data = await api(`/api/log?repo=${encodeURIComponent(repo)}&scope=${encodeURIComponent(logScopeSelect.value)}`);
     logEntries = data.entries || [];
@@ -628,32 +652,333 @@
     logCheckAllBox.checked = filteredLogEntries.length > 0 && filteredLogEntries.every((e) => selectedHashes.has(e.hash));
   }
 
+  /**
+   * Parses unified git diff text into structured hunks with old/new line numbers.
+   * @param {string} diffText
+   */
+  function parseUnifiedDiff(diffText) {
+    const lines = diffText.split(/\r?\n/);
+    const hunks = [];
+    let current = null;
+    let oldLn = 0;
+    let newLn = 0;
+    let additions = 0;
+    let deletions = 0;
+
+    for (const line of lines) {
+      const hunkMatch = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/);
+      if (hunkMatch) {
+        oldLn = Number(hunkMatch[1]);
+        newLn = Number(hunkMatch[2]);
+        current = { header: line, rows: [] };
+        hunks.push(current);
+        continue;
+      }
+      if (!current) continue;
+      if (line.startsWith('+') && !line.startsWith('+++')) {
+        additions += 1;
+        current.rows.push({ kind: 'add', oldLn: '', newLn: newLn++, text: line.slice(1), raw: line });
+      } else if (line.startsWith('-') && !line.startsWith('---')) {
+        deletions += 1;
+        current.rows.push({ kind: 'del', oldLn: oldLn++, newLn: '', text: line.slice(1), raw: line });
+      } else if (line.startsWith(' ')) {
+        current.rows.push({ kind: 'ctx', oldLn: oldLn++, newLn: newLn++, text: line.slice(1), raw: line });
+      } else if (line.startsWith('\\')) {
+        current.rows.push({ kind: 'meta', oldLn: '', newLn: '', text: line, raw: line });
+      }
+    }
+    return { hunks, additions, deletions };
+  }
+
+  /**
+   * Builds a clean DOM unified diff table (all text via textContent).
+   * @param {string} diffText
+   */
+  function renderUnifiedDiffElement(diffText) {
+    const parsed = parseUnifiedDiff(diffText);
+    if (parsed.hunks.length === 0) {
+      const pre = document.createElement('pre');
+      pre.className = 'detail-pre';
+      pre.textContent = diffText || '(no textual changes in diff)';
+      return pre;
+    }
+    const table = document.createElement('table');
+    table.className = 'diff-table';
+    const tbody = document.createElement('tbody');
+
+    for (const hunk of parsed.hunks) {
+      const htr = document.createElement('tr');
+      htr.className = 'diff-hunk';
+      const htd = document.createElement('td');
+      htd.colSpan = 3;
+      htd.textContent = hunk.header;
+      htr.appendChild(htd);
+      tbody.appendChild(htr);
+
+      for (const r of hunk.rows) {
+        const tr = document.createElement('tr');
+        tr.className = r.kind === 'add' ? 'diff-add' : r.kind === 'del' ? 'diff-del' : '';
+        const tdOld = document.createElement('td');
+        tdOld.className = 'diff-ln';
+        tdOld.textContent = String(r.oldLn);
+        const tdNew = document.createElement('td');
+        tdNew.className = 'diff-ln';
+        tdNew.textContent = String(r.newLn);
+        const tdCode = document.createElement('td');
+        tdCode.className = 'diff-code';
+        const prefix = r.kind === 'add' ? '+' : r.kind === 'del' ? '-' : r.kind === 'ctx' ? ' ' : '';
+        tdCode.textContent = `${prefix}${r.text}`;
+        tr.append(tdOld, tdNew, tdCode);
+        tbody.appendChild(tr);
+      }
+    }
+    table.appendChild(tbody);
+    return table;
+  }
+
+  /**
+   * Builds a side-by-side DOM diff table aligning removed and added lines per change block.
+   * @param {string} diffText
+   */
+  function renderSplitDiffElement(diffText) {
+    const parsed = parseUnifiedDiff(diffText);
+    if (parsed.hunks.length === 0) {
+      const div = document.createElement('div');
+      div.className = 'diff-notice';
+      div.textContent = diffText || 'No textual changes in this file.';
+      return div;
+    }
+
+    const table = document.createElement('table');
+    table.className = 'diff-table';
+    const tbody = document.createElement('tbody');
+
+    const appendSplitRow = (left, right) => {
+      const tr = document.createElement('tr');
+      const tdLNum = document.createElement('td');
+      tdLNum.className = `diff-ln ${left ? (left.kind === 'del' ? 'diff-del' : '') : 'diff-empty'}`;
+      tdLNum.textContent = left ? String(left.oldLn) : '';
+
+      const tdLCode = document.createElement('td');
+      tdLCode.className = `diff-code ${left ? (left.kind === 'del' ? 'diff-del' : '') : 'diff-empty'}`;
+      tdLCode.textContent = left ? left.text : '';
+
+      const tdRNum = document.createElement('td');
+      tdRNum.className = `diff-ln diff-split-sep ${right ? (right.kind === 'add' ? 'diff-add' : '') : 'diff-empty'}`;
+      tdRNum.textContent = right ? String(right.newLn) : '';
+
+      const tdRCode = document.createElement('td');
+      tdRCode.className = `diff-code ${right ? (right.kind === 'add' ? 'diff-add' : '') : 'diff-empty'}`;
+      tdRCode.textContent = right ? right.text : '';
+
+      tr.append(tdLNum, tdLCode, tdRNum, tdRCode);
+      tbody.appendChild(tr);
+    };
+
+    for (const hunk of parsed.hunks) {
+      const htr = document.createElement('tr');
+      htr.className = 'diff-hunk';
+      const htd = document.createElement('td');
+      htd.colSpan = 4;
+      htd.textContent = hunk.header;
+      htr.appendChild(htd);
+      tbody.appendChild(htr);
+
+      let i = 0;
+      while (i < hunk.rows.length) {
+        const row = hunk.rows[i];
+        if (row.kind === 'ctx' || row.kind === 'meta') {
+          appendSplitRow(row, row);
+          i += 1;
+          continue;
+        }
+        const dels = [];
+        const adds = [];
+        while (i < hunk.rows.length && (hunk.rows[i].kind === 'del' || hunk.rows[i].kind === 'add')) {
+          if (hunk.rows[i].kind === 'del') dels.push(hunk.rows[i]);
+          else adds.push(hunk.rows[i]);
+          i += 1;
+        }
+        const count = Math.max(dels.length, adds.length);
+        for (let k = 0; k < count; k += 1) {
+          appendSplitRow(dels[k] || null, adds[k] || null);
+        }
+      }
+    }
+
+    table.appendChild(tbody);
+    return table;
+  }
+
+  /**
+   * Fetches and caches diff data for one changed file.
+   * @param {any} detail
+   * @param {any} file
+   */
+  async function fetchFileDiff(detail, file) {
+    const repo = logRepoSelect.value;
+    const key = `${repo}\0${detail.entry.hash}\0${file.oldPath}\0${file.path}`;
+    if (diffCache.has(key)) return diffCache.get(key);
+    const diffRes = await api(
+      `/api/file-diff?repo=${encodeURIComponent(repo)}&parent=${encodeURIComponent(detail.parent)}&hash=${encodeURIComponent(detail.entry.hash)}&path=${encodeURIComponent(file.path)}&oldPath=${encodeURIComponent(file.oldPath)}&status=${encodeURIComponent(file.status || 'M')}`,
+    );
+    diffCache.set(key, diffRes);
+    return diffRes;
+  }
+
+  /**
+   * Selects a changed file and updates the inline preview pane.
+   * @param {any} file
+   */
+  async function selectChangedFile(file) {
+    if (!activeDetail) return;
+    const items = [...logFilesList.querySelectorAll('li')];
+    const idx = (activeDetail.files || []).indexOf(file);
+    items.forEach((n, i) => n.classList.toggle('active', i === idx));
+
+    activeFile = file;
+    detailTitleEl.textContent = `${file.path} (${activeDetail.entry.shortHash})`;
+    openDiffModalBtn.hidden = false;
+    openDifftoolBtn.hidden = false;
+    logDetailPre.textContent = 'Loading diff…';
+
+    try {
+      const diffData = await fetchFileDiff(activeDetail, file);
+      activeDiffData = diffData;
+      if (diffData.binary) {
+        logDetailPre.textContent = 'Binary file (textual diff not available).';
+      } else {
+        logDetailPre.replaceChildren(renderUnifiedDiffElement(diffData.diff));
+      }
+    } catch (err) {
+      logDetailPre.textContent = `Failed to load diff: ${err.message}`;
+    }
+  }
+
+  function renderDiffModal() {
+    if (!activeDetail || !activeFile || !activeDiffData) return;
+    const files = activeDetail.files || [];
+    const idx = files.indexOf(activeFile);
+
+    const statusNames = { A: 'Added', M: 'Modified', D: 'Deleted', R: 'Renamed', C: 'Copied' };
+    diffStatusBadge.textContent = statusNames[activeFile.status] || activeFile.status || 'M';
+    diffFileTitle.textContent = activeFile.oldPath !== activeFile.path
+      ? `${activeFile.oldPath} → ${activeFile.path}`
+      : activeFile.path;
+    diffCommitMeta.textContent = `${activeDetail.entry.shortHash} · ${activeDetail.entry.subject}`;
+
+    const parsed = parseUnifiedDiff(activeDiffData.diff || '');
+    const plus = document.createElement('span');
+    plus.className = 'plus';
+    plus.textContent = `+${parsed.additions}`;
+    const minus = document.createElement('span');
+    minus.className = 'minus';
+    minus.textContent = `-${parsed.deletions}`;
+    diffStatsEl.replaceChildren(plus, minus);
+
+    diffPrevBtn.disabled = idx <= 0;
+    diffNextBtn.disabled = idx < 0 || idx >= files.length - 1;
+    diffModeSplitBtn.classList.toggle('active', diffViewMode === 'split');
+    diffModeUnifiedBtn.classList.toggle('active', diffViewMode === 'unified');
+
+    if (activeDiffData.binary) {
+      const notice = document.createElement('div');
+      notice.className = 'diff-notice';
+      notice.textContent = 'Binary file changed (no textual diff available).';
+      diffModalBody.replaceChildren(notice);
+      return;
+    }
+
+    const view = diffViewMode === 'split'
+      ? renderSplitDiffElement(activeDiffData.diff || '')
+      : renderUnifiedDiffElement(activeDiffData.diff || '');
+    diffModalBody.replaceChildren(view);
+  }
+
+  /**
+   * Opens the File Diff Viewer modal for a changed file.
+   * @param {any} file
+   */
+  async function openFileDiffModal(file) {
+    await selectChangedFile(file);
+    if (!activeDiffData) return;
+    renderDiffModal();
+    if (!diffDialog.open) diffDialog.showModal();
+  }
+
   async function loadCommitDetail(entry) {
     const repo = logRepoSelect.value;
     detailTitleEl.textContent = `Commit ${entry.shortHash}`;
+    openDiffModalBtn.hidden = true;
     openDifftoolBtn.hidden = true;
     activeFile = null;
-    const detail = await api(`/api/commit-detail?repo=${encodeURIComponent(repo)}&hash=${encodeURIComponent(entry.hash)}`);
-    activeDetail = { entry, ...detail };
-    logDetailPre.textContent = detail.details || '';
-    logFilesList.replaceChildren();
-    for (const f of detail.files || []) {
-      const li = document.createElement('li');
-      li.textContent = f.label;
-      li.addEventListener('click', async () => {
-        logFilesList.querySelectorAll('li').forEach((n) => n.classList.remove('active'));
-        li.classList.add('active');
-        activeFile = f;
-        detailTitleEl.textContent = `${f.path} (${entry.shortHash})`;
-        openDifftoolBtn.hidden = false;
-        const diffRes = await api(
-          `/api/file-diff?repo=${encodeURIComponent(repo)}&parent=${encodeURIComponent(detail.parent)}&hash=${encodeURIComponent(entry.hash)}&path=${encodeURIComponent(f.path)}&oldPath=${encodeURIComponent(f.oldPath)}`,
-        );
-        logDetailPre.textContent = diffRes.diff || '(empty diff)';
-      });
-      logFilesList.appendChild(li);
+    activeDiffData = null;
+    logDetailPre.textContent = 'Loading commit details…';
+    try {
+      const detail = await api(`/api/commit-detail?repo=${encodeURIComponent(repo)}&hash=${encodeURIComponent(entry.hash)}`);
+      activeDetail = { entry, ...detail };
+      logDetailPre.textContent = detail.details || '';
+      logFilesList.replaceChildren();
+      for (const f of detail.files || []) {
+        const li = document.createElement('li');
+        li.textContent = f.label;
+        li.title = 'Click to preview diff · Double-click to open Diff Viewer';
+        li.addEventListener('click', () => selectChangedFile(f));
+        li.addEventListener('dblclick', () => openFileDiffModal(f));
+        logFilesList.appendChild(li);
+      }
+    } catch (err) {
+      logDetailPre.textContent = `Failed to load commit details: ${err.message}`;
     }
   }
+
+  logFilesList.addEventListener('keydown', (e) => {
+    if (!activeDetail || !activeDetail.files?.length) return;
+    const files = activeDetail.files;
+    const idx = activeFile ? files.indexOf(activeFile) : -1;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectChangedFile(files[Math.min(files.length - 1, idx + 1)]);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectChangedFile(files[Math.max(0, idx <= 0 ? 0 : idx - 1)]);
+    } else if (e.key === 'Enter' && activeFile) {
+      e.preventDefault();
+      openFileDiffModal(activeFile);
+    }
+  });
+
+  openDiffModalBtn.addEventListener('click', () => {
+    if (activeFile) openFileDiffModal(activeFile);
+  });
+
+  diffModeSplitBtn.addEventListener('click', () => {
+    diffViewMode = 'split';
+    renderDiffModal();
+  });
+  diffModeUnifiedBtn.addEventListener('click', () => {
+    diffViewMode = 'unified';
+    renderDiffModal();
+  });
+  diffPrevBtn.addEventListener('click', () => {
+    if (!activeDetail || !activeFile) return;
+    const idx = activeDetail.files.indexOf(activeFile);
+    if (idx > 0) openFileDiffModal(activeDetail.files[idx - 1]);
+  });
+  diffNextBtn.addEventListener('click', () => {
+    if (!activeDetail || !activeFile) return;
+    const idx = activeDetail.files.indexOf(activeFile);
+    if (idx >= 0 && idx < activeDetail.files.length - 1) openFileDiffModal(activeDetail.files[idx + 1]);
+  });
+  diffCopyBtn.addEventListener('click', async () => {
+    if (activeDiffData?.diff) await navigator.clipboard.writeText(activeDiffData.diff);
+  });
+  diffExternalBtn.addEventListener('click', () => openDifftoolBtn.click());
+  diffCloseBtn.addEventListener('click', () => diffDialog.close());
+  diffDialog.addEventListener('keydown', (e) => {
+    if (e.key === '[') diffPrevBtn.click();
+    else if (e.key === ']') diffNextBtn.click();
+  });
 
   openDifftoolBtn.addEventListener('click', async () => {
     if (!activeDetail || !activeFile) return;

@@ -378,6 +378,7 @@ export async function readCommitDetail(repoRoot, hash) {
     runGit(
       repoRoot,
       [
+        '-c', 'core.quotePath=false',
         'show',
         '--stat',
         '--no-color',
@@ -387,7 +388,7 @@ export async function readCommitDetail(repoRoot, hash) {
       ],
       { readOnly: true },
     ),
-    runGit(repoRoot, logic.changedFilesArguments(hash), { readOnly: true }),
+    runGit(repoRoot, ['-c', 'core.quotePath=false', ...logic.changedFilesArguments(hash)], { readOnly: true }),
   ]);
   const details = showRes.code === 0 ? showRes.stdout : showRes.stderr;
   const parsed = filesRes.code === 0 ? logic.parseChangedFiles(filesRes.stdout) : { parent: logic.EMPTY_TREE, files: [] };
@@ -403,9 +404,44 @@ export async function readCommitDetail(repoRoot, hash) {
  * @returns {Promise<string>}
  */
 export async function readFileDiff(repoRoot, parent, hash, file) {
-  const paths = [...new Set([file.oldPath, file.path])];
-  const res = await runGit(repoRoot, ['diff', '--no-color', '-M', parent, hash, '--', ...paths], { readOnly: true });
-  return res.code === 0 ? res.stdout : res.stderr;
+  const revParent = parent && parent.trim() ? parent.trim() : logic.EMPTY_TREE;
+  const paths = [...new Set([file.oldPath, file.path].filter(Boolean))];
+  const res = await runGit(
+    repoRoot,
+    ['-c', 'core.quotePath=false', 'diff', '--no-color', '-M', revParent, hash, '--', ...paths],
+    { readOnly: true },
+  );
+  if (res.code !== 0) {
+    throw new Error(logic.summarizeGitError(res.stdout, res.stderr, res.code));
+  }
+  return res.stdout;
+}
+
+/**
+ * Reads unified diff plus before/after file contents for the Side-by-Side / Unified Diff Viewer.
+ * @param {string} repoRoot
+ * @param {string} parent
+ * @param {string} hash
+ * @param {{ status?: string, oldPath: string, path: string }} file
+ * @returns {Promise<{ diff: string, before: string, after: string, binary: boolean }>}
+ */
+export async function readFileDiffDetail(repoRoot, parent, hash, file) {
+  const revParent = parent && parent.trim() ? parent.trim() : logic.EMPTY_TREE;
+  const status = file.status || 'M';
+  const readBlob = async (/** @type {string} */ rev, /** @type {string} */ filePath, /** @type {boolean} */ shouldRead) => {
+    if (!shouldRead || !filePath) return '';
+    const res = await runGit(repoRoot, ['cat-file', '-p', `${rev}:${filePath}`], { readOnly: true });
+    return res.code === 0 ? res.stdout : '';
+  };
+
+  const [diff, before, after] = await Promise.all([
+    readFileDiff(repoRoot, revParent, hash, file),
+    readBlob(revParent, file.oldPath, status !== 'A' && revParent !== logic.EMPTY_TREE),
+    readBlob(hash, file.path, status !== 'D'),
+  ]);
+
+  const binary = before.includes('\u0000') || after.includes('\u0000') || /^Binary files /m.test(diff);
+  return { diff, before: binary ? '' : before, after: binary ? '' : after, binary };
 }
 
 /**
