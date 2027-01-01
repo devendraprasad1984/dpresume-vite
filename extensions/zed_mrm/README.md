@@ -1,96 +1,195 @@
 # Multi-Repo Merge for Zed (`zed_mrm`)
 
-Companion to `ij_mrm` (IntelliJ) and `vs_mrm` (VS Code), adapted to Zed's architecture.
+Manage multiple Git repositories in one place from **Zed** — companion to [`ij_mrm`](../ij_mrm) (IntelliJ) and [`vs_mrm`](../vs_mrm) (VS Code).
 
-## Why a Hybrid Architecture?
+## Architecture
 
-Zed's extension API (`zed_extension_api`, compiled to `wasm32-wasip2`) does **not** allow extensions to render custom GUI panels, tables, buttons, dialogs, or webviews inside the editor. To give you the full `ij_mrm` workflow in Zed, `zed_mrm` ships as three integrated pieces sharing one core engine (`src/logic.mjs` + `src/git.mjs`):
+Zed's extension API (`zed_extension_api`, compiled to `wasm32-wasip2`) does not allow extensions to render custom GUI panels, tables, buttons, dialogs, or webviews inside the editor. To bring the full multi-repo workflow to Zed, `zed_mrm` pairs a **Zed Wasm/MCP Extension** with a **Local Web UI** and an interactive **Terminal UI (TUI) / CLI**, all powered by a single zero-dependency Node.js engine (`src/logic.mjs` + `src/git.mjs`):
 
 1. **Zed Extension + MCP Context Server** (`extension.toml`, `Cargo.toml`, `src/lib.rs`, `src/mcp-server.mjs`)
-   - Exposes `mrm_status`, `mrm_fetch`, `mrm_merge`, `mrm_commit`, `mrm_push`, `mrm_log`, and `mrm_create_patch` directly to Zed's Agent Panel.
+   - Registers `[context_servers.multi-repo-merge]` in Zed's Agent Panel with tools:
+     `mrm_status`, `mrm_fetch`, `mrm_merge`, `mrm_commit`, `mrm_push`, `mrm_log`, `mrm_create_patch`.
 2. **Local Web UI** (`src/web-server.mjs`, `web/`)
-   - Full `ij_mrm` / `vs_mrm` interactive table in your browser (`127.0.0.1` with per-session CSRF token):
-     - Per-row **Merge** / **Abort**, **Commit (N)**, **Push (↑N / new)**, **Merge Checked**, **Commit All**, **Push All**, **Fetch All**, **Refresh**
-     - **Bypass Git hooks** (commit) and **Bypass hooks on push** (`--no-verify`, `core.hooksPath=/dev/null`, `HUSKY=0`), persisted per workspace
-     - **Log** tab with scope selector (`ALL`, `CURRENT`, `LOCAL`, `REMOTE`), live search, changed files list, inline unified diff viewer, `git difftool` launcher, copy hash, and `.patch` export/copy
+   - Full browser dashboard (`127.0.0.1`, guarded by a per-session `X-Zed-Mrm-Token` header):
+     - **Merge & Sync tab:** per-row & bulk **Merge** (`git merge --autostash --no-edit`), **Abort**, **Commit (N)** / **Commit All** (`git add --all`), **Push (↑N / new)** / **Push All** (never forced), **Fetch All**, **Refresh**, and **Bypass Git hooks** / **Bypass hooks on push** (`--no-verify`, `core.hooksPath=/dev/null`, `HUSKY=0`), persisted per workspace.
+     - **Log tab:** repository & scope selectors (`ALL`, `CURRENT`, `LOCAL`, `REMOTE`), live search, changed files list, inline unified diff + `git difftool` launcher, copy hash, and `.patch` copy/download.
 3. **Interactive Terminal UI (TUI) & CLI** (`src/tui.mjs`, `src/cli.mjs`)
-   - Keyboard-driven multi-repo table & commit log browser that runs directly inside Zed's integrated terminal via Zed Tasks (`zed-config/tasks.json`).
+   - Keyboard-driven multi-repo table & commit log viewer that runs inside Zed's integrated terminal via Zed Tasks (`zed-config/tasks.json`).
 
 ---
 
-## Setup in Zed
+## Prerequisites
 
-### 1. Tasks & Keybindings (Works Immediately — Node.js only)
+- **Git** (`git` on `PATH`)
+- **Node.js >= 20** (`node` on `PATH` — zero external npm dependencies required)
+- **Rust via `rustup`** *(required by Zed to compile the extension to WebAssembly)*:
+  - Zed specifically looks for a **`rustup`** toolchain so it can compile to `wasm32-wasip2`. (If you installed Rust via Homebrew/Nix instead of `rustup`, install `rustup` or ensure `wasm32-wasip2` is installed in that toolchain.)
 
-Copy the tasks from `zed-config/tasks.json` into your global `~/.config/zed/tasks.json` (or workspace `.zed/tasks.json`), and optionally add `zed-config/keymap.json` to `~/.config/zed/keymap.json`:
+---
 
-- **Command Palette → `task: spawn` → `Multi-Repo Merge: Open Web UI`** (or `Cmd+Alt+M`)
-- **Command Palette → `task: spawn` → `Multi-Repo Merge: Open TUI`** (or `Cmd+Shift+M`)
-- **Command Palette → `task: spawn` → `Multi-Repo Merge: Status`**
-- **Command Palette → `task: spawn` → `Multi-Repo Merge: Fetch All`**
+## Step-by-Step: Compile & Install as a Zed Dev Extension
 
-*(Optional)* Link `zed-mrm` globally so you can run `zed-mrm web` or `zed-mrm tui` from any terminal:
+### 1. Clone / Navigate to the Source Directory
 
 ```bash
-cd /Users/devendra/workspace/code/dpresume-vite/extensions/zed_mrm
+git clone https://github.com/devendraprasad1984/dpresume-vite.git
+cd dpresume-vite/extensions/zed_mrm
+```
+
+### 2. Install Rust (`rustup`) and the `wasm32-wasip2` Target
+
+If `rustup` is not installed yet:
+
+```bash
+# macOS / Linux
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
+```
+
+Add the WebAssembly target Zed requires:
+
+```bash
+rustup target add wasm32-wasip2
+```
+
+Verify your toolchain:
+
+```bash
+rustc --version
+rustup target list --installed | grep wasm32-wasip2
+```
+
+### 3. Compile from Source & Run Tests
+
+```bash
+# Run unit & Git integration tests (11 tests, zero npm dependencies)
+npm test
+
+# Verify the Rust Wasm extension compiles cleanly
+cargo build --release --target wasm32-wasip2
+# Output: target/wasm32-wasip2/release/multi_repo_merge.wasm
+```
+
+*(Note: When you install a Dev Extension in Zed, Zed also runs `cargo` automatically against `Cargo.toml` — running `cargo build` first verifies everything compiles before loading it in Zed.)*
+
+### 4. Load the Dev Extension in Zed
+
+1. Open **Zed**.
+2. Open the Command Palette (`Cmd+Shift+P` on macOS, `Ctrl+Shift+P` on Linux/Windows).
+3. Run **`zed: install dev extension`** (or open **`zed: extensions`** and click **Install Dev Extension**).
+4. Select the root directory of this extension (the folder containing `extension.toml`):
+   `.../zed_mrm`
+5. Zed compiles the Rust crate to Wasm and registers the `multi-repo-merge` MCP context server.
+
+> **Using the MCP server in Zed's Agent Panel:**
+> Open the Agent Panel settings (`Settings → AI → MCP Servers` or `settings.json`) and enable `multi-repo-merge`. You can optionally configure workspace roots and default branch in `~/.config/zed/settings.json`:
+>
+> ```json
+> {
+>   "context_servers": {
+>     "multi-repo-merge": {
+>       "settings": {
+>         "workspace_roots": ["/path/to/your/workspace"],
+>         "default_source": "origin/develop"
+>       }
+>     }
+>   }
+> }
+> ```
+
+---
+
+## Step-by-Step: Enable Web UI, TUI, and Keybindings in Zed
+
+Because Zed extensions cannot draw custom sidebars or tables yet, install the `zed-mrm` CLI command and wire it to Zed Tasks for instant access to the **Web UI** and **Terminal TUI**:
+
+### 1. Link `zed-mrm` Globally
+
+```bash
+cd /path/to/zed_mrm
 npm link
 ```
 
-### 2. MCP Context Server in Zed's Agent Panel
+Verify it works:
 
-**Option A — Zero-Rust `settings.json` setup (works right now):**
-
-Merge `zed-config/settings.example.json` into `~/.config/zed/settings.json`:
-
-```json
-{
-  "context_servers": {
-    "multi-repo-merge": {
-      "command": "node",
-      "args": [
-        "/Users/devendra/workspace/code/dpresume-vite/extensions/zed_mrm/src/mcp-server.mjs"
-      ],
-      "env": {
-        "ZED_MRM_DEFAULT_SOURCE": "origin/develop"
-      }
-    }
-  }
-}
+```bash
+zed-mrm --help
 ```
 
-*(Optionally set `"ZED_MRM_ROOTS": "/path/one:/path/two"` in `env` if you want to pin multiple workspace roots.)*
+### 2. Add Zed Tasks & Keybindings
 
-**Option B — Install as a Zed Dev Extension (requires `rustup`):**
+Copy the entries from:
+- `zed-config/tasks.json` → `~/.config/zed/tasks.json` (or `.zed/tasks.json` in your project)
+- `zed-config/keymap.json` → `~/.config/zed/keymap.json`
 
-Zed compiles local Dev Extensions to WebAssembly (`wasm32-wasip2`) via `rustup`:
-
-1. Install Rust via `rustup` if not already installed:
-   ```bash
-   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-   ```
-2. In Zed, run **`zed: install dev extension`** from the Command Palette (`Cmd+Shift+P`) and select:
-   `/Users/devendra/workspace/code/dpresume-vite/extensions/zed_mrm`
+Then inside Zed:
+- Press **`Cmd+Shift+M`** (or `task: spawn` → **Multi-Repo Merge: Open TUI**) to open the interactive TUI inside Zed's terminal.
+- Press **`Cmd+Alt+M`** (or `task: spawn` → **Multi-Repo Merge: Open Web UI**) to launch the full browser dashboard for the current `$ZED_WORKTREE_ROOT`.
 
 ---
 
-## CLI Usage
+## Alternative: Quick Start Without Rust (`settings.json` only)
+
+If you don't want to install `rustup` yet, you can still use both the MCP server and the Web UI / TUI with just Node.js:
+
+1. Run `npm link` inside `zed_mrm`.
+2. Add `zed-config/settings.example.json` to `~/.config/zed/settings.json`:
+   ```json
+   {
+     "context_servers": {
+       "multi-repo-merge": {
+         "command": "zed-mrm",
+         "args": ["mcp"],
+         "env": {
+           "ZED_MRM_DEFAULT_SOURCE": "origin/develop"
+         }
+       }
+     }
+   }
+   ```
+3. Add `zed-config/tasks.json` to `~/.config/zed/tasks.json`.
+
+---
+
+## CLI Reference
 
 ```bash
-node src/cli.mjs web [roots...]                        # Start Web UI (auto-opens browser)
-node src/cli.mjs tui [roots...]                        # Start interactive Terminal UI
-node src/cli.mjs status [--source origin/develop]      # Print multi-repo table
-node src/cli.mjs fetch [roots...]                      # git fetch --all --prune across repos
-node src/cli.mjs merge [--source origin/develop] [-y]  # Merge --autostash --no-edit
-node src/cli.mjs abort [--repo name]                   # git merge --abort
-node src/cli.mjs commit -m "msg" [--bypass-hooks]      # git add --all && git commit
-node src/cli.mjs push [--bypass-hooks] [-y]            # Push to upstream or origin (never --force)
-node src/cli.mjs log <repo> [--scope ALL] [--query q]  # View commit history
+zed-mrm web [--port <n>] [--no-open] [roots...]       # Start Web UI (Merge + Log tabs)
+zed-mrm tui [roots...]                                # Start interactive Terminal UI
+zed-mrm mcp                                           # Run stdio MCP Context Server
+zed-mrm status [--source <branch>] [--json] [roots...]
+zed-mrm fetch [roots...]                              # git fetch --all --prune
+zed-mrm merge [--source <branch>] [--repo <name>] [-y] [roots...]
+zed-mrm abort [--repo <name>] [roots...]              # git merge --abort
+zed-mrm commit -m "msg" [--bypass-hooks] [--repo <name>] [roots...]
+zed-mrm push [--bypass-hooks] [--repo <name>] [-y] [roots...]
+zed-mrm log <repo> [--scope ALL|CURRENT|LOCAL|REMOTE] [--query <q>] [--limit <n>]
 ```
 
-## Testing
+---
 
-```bash
-npm test
-```
+## Troubleshooting
 
-Runs unit tests (`test/logic.test.mjs`) plus real Git / bare-remote / hook / Web UI / MCP server integration tests (`test/git-integration.test.mjs`).
+- **Dev extension build fails in Zed:**
+  - Run `zed: open log` from the Command Palette, or launch Zed from a terminal with `zed --foreground` to inspect compiler errors.
+  - Ensure `rustup` (not only Homebrew `rust`) is installed and `rustup target list --installed` includes `wasm32-wasip2`.
+  - Confirm `cargo build --release --target wasm32-wasip2` succeeds directly in the `zed_mrm` directory.
+- **MCP server fails to start:**
+  - Ensure `node` (>= 20) is available on your `PATH`.
+  - Pass explicit `workspace_roots` in `context_servers.multi-repo-merge.settings` (or `ZED_MRM_ROOTS` env var) if your repos are outside the process working directory.
+
+---
+
+## Publishing / Open Source Notes
+
+This directory includes an MIT `LICENSE` file at the extension root (required by Zed's extension registry CI). To publish to the official Zed Extension Store:
+
+1. Host `zed_mrm` in a public Git repository (either its own repo or a submodule path with `extension.toml`, `Cargo.toml`, `src/`, and `LICENSE`).
+2. Fork [`zed-industries/extensions`](https://github.com/zed-industries/extensions), add your extension as a Git submodule under `extensions/`, and register it in `extensions.toml`.
+3. Open a pull request against `zed-industries/extensions`.
+
+---
+
+## License
+
+[MIT](./LICENSE)

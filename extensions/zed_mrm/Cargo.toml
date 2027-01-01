@@ -2,6 +2,8 @@
 name = "multi_repo_merge"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+description = "Zed extension for Multi-Repo Merge (MCP Context Server + companion Web UI, TUI, and CLI)"
 
 [lib]
 crate-type = ["cdylib"]

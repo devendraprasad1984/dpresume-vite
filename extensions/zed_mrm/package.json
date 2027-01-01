@@ -2,13 +2,15 @@
   "name": "zed-mrm",
   "version": "0.1.0",
   "description": "Multi-Repo Merge for Zed: MCP Context Server, local Web UI, Terminal UI, and CLI for managing multiple Git repositories.",
+  "license": "MIT",
   "type": "module",
-  "private": true,
+  "private": false,
   "bin": {
     "zed-mrm": "./src/cli.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "build:wasm": "cargo build --release --target wasm32-wasip2",
     "web": "node ./src/cli.mjs web",
     "tui": "node ./src/cli.mjs tui",
     "mcp": "node ./src/mcp-server.mjs"
