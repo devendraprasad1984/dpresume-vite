@@ -8,6 +8,7 @@ const navItems = [
   {to: "/projects", label: "Projects"},
   {to: "/apps", label: "Apps"},
   {to: "/js-concepts", label: "JS"},
+  {to: "/github", label: "GitHub"},
   {to: "/resume", label: "CV.md"}
 ];
 
