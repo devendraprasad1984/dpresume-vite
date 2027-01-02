@@ -2,10 +2,73 @@
 'use strict';
 
 (function () {
+  const isTauri = Boolean(window.__TAURI__?.core?.invoke);
   const token = document.querySelector('meta[name="zed-mrm-token"]')?.getAttribute('content') || '';
 
-  /** @param {string} url @param {RequestInit} [init] */
+  /**
+   * Routes API requests to native Tauri Rust commands when running inside mrm_desktop,
+   * or to the local Node.js HTTP server when running via `zed-mrm web`.
+   * @param {string} url
+   * @param {RequestInit} [init]
+   */
   async function api(url, init = {}) {
+    if (isTauri) {
+      const invoke = window.__TAURI__.core.invoke;
+      const body = init.body ? JSON.parse(String(init.body)) : {};
+      const parsed = new URL(url, 'http://localhost');
+      const p = parsed.pathname;
+
+      if (p === '/api/state') return invoke('get_state');
+      if (p === '/api/roots') return invoke('set_roots', { roots: body.roots || [] });
+      if (p === '/api/prefs') return invoke('set_prefs', { patch: body });
+      if (p === '/api/row-source') return invoke('set_row_source', { repo: body.repo, source: body.source });
+      if (p === '/api/fetch') return invoke('fetch_repos', { repos: body.repos || null });
+      if (p === '/api/merge') return invoke('merge_repos', { items: body.items || [] });
+      if (p === '/api/abort') return invoke('abort_merge', { repo: body.repo });
+      if (p === '/api/commit') return invoke('commit_repos', { repos: body.repos || [], message: body.message || '', bypassHooks: Boolean(body.bypassHooks) });
+      if (p === '/api/push') return invoke('push_repos', { repos: body.repos || [], bypassHooks: Boolean(body.bypassHooks) });
+      if (p === '/api/log') {
+        return invoke('get_log', {
+          repo: parsed.searchParams.get('repo') || '',
+          scope: parsed.searchParams.get('scope') || 'ALL',
+          limit: Number(parsed.searchParams.get('limit') || 2000),
+        });
+      }
+      if (p === '/api/commit-detail') {
+        return invoke('get_commit_detail', {
+          repo: parsed.searchParams.get('repo') || '',
+          hash: parsed.searchParams.get('hash') || '',
+        });
+      }
+      if (p === '/api/file-diff') {
+        return invoke('get_file_diff', {
+          repo: parsed.searchParams.get('repo') || '',
+          parent: parsed.searchParams.get('parent') || '',
+          hash: parsed.searchParams.get('hash') || '',
+          status: parsed.searchParams.get('status') || 'M',
+          oldPath: parsed.searchParams.get('oldPath') || '',
+          path: parsed.searchParams.get('path') || '',
+        });
+      }
+      if (p === '/api/difftool') {
+        return invoke('open_difftool', {
+          repo: body.repo,
+          parent: body.parent,
+          hash: body.hash,
+          oldPath: body.oldPath || body.path,
+          path: body.path,
+        });
+      }
+      if (p === '/api/patch') {
+        return invoke('build_patch', {
+          repo: body.repo,
+          hashes: body.hashes || [],
+          subject: body.subject || null,
+        });
+      }
+      throw new Error(`Unsupported Tauri route: ${p}`);
+    }
+
     const res = await fetch(url, {
       ...init,
       headers: {
@@ -22,6 +85,8 @@
   const byId = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
 
   const workspaceRootsEl = byId('workspace-roots');
+  const recentWorkspacesEl = byId('recent-workspaces');
+  const openFolderBtn = byId('open-folder');
   const sourceInput = byId('source-input');
   const allSourcesList = byId('all-sources');
   const applyAllBtn = byId('apply-all');
@@ -152,7 +217,26 @@
 
   function renderState(next) {
     state = next;
-    workspaceRootsEl.textContent = state.roots.join('  •  ');
+    workspaceRootsEl.textContent = state.roots?.length ? state.roots.join('  •  ') : 'No folder selected';
+    if (isTauri) {
+      openFolderBtn.hidden = false;
+      const recents = state.recentRoots || [];
+      recentWorkspacesEl.hidden = recents.length === 0;
+      if (recents.length > 0) {
+        recentWorkspacesEl.replaceChildren(
+          ...recents.map((list, idx) => {
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = list.map((p) => p.split(/[\\/]/).pop() || p).join(', ');
+            opt.title = list.join(' • ');
+            return opt;
+          }),
+        );
+        const currentKey = (state.roots || []).join('\0');
+        const matchIdx = recents.findIndex((list) => list.join('\0') === currentKey);
+        if (matchIdx >= 0) recentWorkspacesEl.value = String(matchIdx);
+      }
+    }
     if (!sourceInitialized) {
       sourceInput.value = state.preferredSource || 'origin/develop';
       sourceInitialized = true;
@@ -519,6 +603,32 @@
       updateBulkButtons();
     }
   }
+
+  openFolderBtn.addEventListener('click', async () => {
+    if (!isTauri || !window.__TAURI__?.dialog?.open) return;
+    const selected = await window.__TAURI__.dialog.open({
+      directory: true,
+      multiple: true,
+      title: 'Select Workspace Folder(s) Containing Git Repositories',
+    });
+    if (!selected) return;
+    const roots = Array.isArray(selected) ? selected : [selected];
+    if (roots.length === 0) return;
+    sourceInitialized = false;
+    logEntries = [];
+    const next = await api('/api/roots', { method: 'POST', body: JSON.stringify({ roots }) });
+    renderState(next);
+  });
+
+  recentWorkspacesEl.addEventListener('change', async () => {
+    const idx = Number(recentWorkspacesEl.value);
+    const chosen = (state.recentRoots || [])[idx];
+    if (!chosen || chosen.length === 0) return;
+    sourceInitialized = false;
+    logEntries = [];
+    const next = await api('/api/roots', { method: 'POST', body: JSON.stringify({ roots: chosen }) });
+    renderState(next);
+  });
 
   applyAllBtn.addEventListener('click', applyAll);
   sourceInput.addEventListener('keydown', (e) => {
@@ -1023,6 +1133,13 @@
     });
     if (!download) {
       await navigator.clipboard.writeText(res.patch);
+      return;
+    }
+    if (isTauri && window.__TAURI__?.dialog?.save) {
+      const savePath = await window.__TAURI__.dialog.save({ defaultPath: res.filename });
+      if (savePath) {
+        await window.__TAURI__.core.invoke('save_patch_file', { path: savePath, content: res.patch });
+      }
       return;
     }
     const blob = new Blob([res.patch], { type: 'text/x-patch;charset=utf-8' });

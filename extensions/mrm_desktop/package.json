@@ -1,0 +1,14 @@
+{
+  "name": "mrm-desktop",
+  "version": "0.1.0",
+  "description": "Multi-Repo Merge native cross-platform desktop app (Tauri v2 + pure Rust backend, sharing web UI with zed_mrm).",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:mac": "tauri build --bundles app,dmg",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml"
+  }
+}
