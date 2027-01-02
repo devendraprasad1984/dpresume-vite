@@ -172,6 +172,45 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
       assert.match(diffPayload.diff, /@@ -0,0 \+1/);
       assert.equal(diffPayload.before, '');
       assert.match(diffPayload.after, /init/);
+
+      // Verify repo-files (changed & unchanged), stage, working-diff, selective commit, stash, checkout
+      fs.writeFileSync(path.join(repoB, 'extra-untracked.txt'), 'hello world\n');
+      fs.writeFileSync(path.join(repoB, 'README.md'), 'modified readme\n');
+      const filesRes = await fetch(`${url}api/repo-files?repo=${encodeURIComponent(repoB)}&includeUnchanged=true`, {
+        headers: { 'X-Zed-Mrm-Token': token },
+      });
+      assert.equal(filesRes.status, 200);
+      const filesJson = await filesRes.json();
+      assert.equal(filesJson.changed.length, 2);
+      assert.ok(filesJson.localBranches.includes('main'));
+
+      const wDiffRes = await fetch(
+        `${url}api/working-diff?repo=${encodeURIComponent(repoB)}&path=${encodeURIComponent('extra-untracked.txt')}&untracked=true`,
+        { headers: { 'X-Zed-Mrm-Token': token } },
+      );
+      const wDiff = await wDiffRes.json();
+      assert.match(wDiff.diff, /\+hello world/);
+
+      // Commit only extra-untracked.txt while leaving README.md modified
+      const selCommit = await git.commitRepo(repoB, 'feat: selective commit', true, { paths: ['extra-untracked.txt'] });
+      assert.equal(selCommit.kind, 'committed');
+      const afterSel = await git.readRepoFiles(repoB, true);
+      assert.equal(afterSel.changed.length, 1);
+      assert.equal(afterSel.changed[0].path, 'README.md');
+      assert.ok(afterSel.unchanged.includes('extra-untracked.txt'));
+
+      // Stash push & pop
+      assert.equal((await git.stashOp(repoB, 'push', 'wip')).ok, true);
+      assert.equal((await git.readRepoFiles(repoB, true)).stashCount, 1);
+      assert.equal((await git.stashOp(repoB, 'pop')).ok, true);
+
+      // Discard README.md change
+      assert.equal((await git.discardFiles(repoB, ['README.md'], [])).ok, true);
+      assert.equal((await git.readRepoFiles(repoB, true)).changed.length, 0);
+
+      // Checkout new branch
+      assert.equal((await git.checkoutBranch(repoB, 'feat/new-branch', true)).ok, true);
+      assert.equal((await git.readRepoFiles(repoB, false)).currentBranch, 'feat/new-branch');
     } finally {
       server.close();
     }

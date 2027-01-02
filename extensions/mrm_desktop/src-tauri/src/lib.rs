@@ -328,6 +328,8 @@ async fn commit_repos(
     repos: Vec<String>,
     message: String,
     bypass_hooks: bool,
+    amend: Option<bool>,
+    files: Option<Vec<String>>,
     state_handle: State<'_, SharedState>,
 ) -> Result<CommitResponse, String> {
     let shared = Arc::clone(&state_handle);
@@ -340,10 +342,18 @@ async fn commit_repos(
                 ..Default::default()
             },
         );
+        let amend_flag = amend.unwrap_or(false) && repos.len() == 1;
+        let selected_files = files.filter(|f| !f.is_empty() && repos.len() == 1);
         let mut results = Vec::new();
         let mut pairs = Vec::new();
         for repo in repos {
-            let outcome = git::commit_repo(&repo, &message, bypass_hooks);
+            let outcome = git::commit_repo_with_options(
+                &repo,
+                &message,
+                bypass_hooks,
+                amend_flag,
+                selected_files.as_deref(),
+            );
             let status_text = logic::commit_status(&outcome, bypass_hooks).text;
             let name = Path::new(&repo).file_name().and_then(|v| v.to_str()).unwrap_or(&repo).to_string();
             pairs.push((name.clone(), outcome.clone()));
@@ -523,6 +533,137 @@ async fn save_patch_file(path: String, content: String) -> Result<(), String> {
     run_blocking(move || std::fs::write(&path, content).map_err(|e| e.to_string())).await?
 }
 
+#[tauri::command]
+async fn get_repo_files(repo: String, include_unchanged: Option<bool>) -> Result<git::RepoFilesResponse, String> {
+    run_blocking(move || git::read_repo_files(&repo, include_unchanged.unwrap_or(true))).await
+}
+
+#[tauri::command]
+async fn get_working_diff(repo: String, path: String, untracked: bool) -> Result<git::FileDiffDetailResponse, String> {
+    run_blocking(move || git::read_working_diff(&repo, &path, untracked)).await?
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OpWithStateResponse {
+    outcome: git::SimpleOutcome,
+    state: WorkspaceSnapshot,
+}
+
+#[tauri::command]
+async fn stage_files(
+    repo: String,
+    paths: Vec<String>,
+    stage: bool,
+    state_handle: State<'_, SharedState>,
+) -> Result<OpWithStateResponse, String> {
+    let shared = Arc::clone(&state_handle);
+    run_blocking(move || {
+        let outcome = git::stage_files(&repo, &paths, stage);
+        let snap_input = shared.lock().expect("runtime state lock").clone_snapshot_input();
+        OpWithStateResponse {
+            outcome,
+            state: build_snapshot(&snap_input),
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+async fn discard_files(
+    repo: String,
+    tracked_paths: Vec<String>,
+    untracked_paths: Vec<String>,
+    state_handle: State<'_, SharedState>,
+) -> Result<OpWithStateResponse, String> {
+    let shared = Arc::clone(&state_handle);
+    run_blocking(move || {
+        let outcome = git::discard_files(&repo, &tracked_paths, &untracked_paths);
+        let snap_input = shared.lock().expect("runtime state lock").clone_snapshot_input();
+        OpWithStateResponse {
+            outcome,
+            state: build_snapshot(&snap_input),
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+async fn pull_repos(
+    repos: Option<Vec<String>>,
+    state_handle: State<'_, SharedState>,
+) -> Result<FetchAllResponse, String> {
+    let shared = Arc::clone(&state_handle);
+    run_blocking(move || {
+        let snap_input = shared.lock().expect("runtime state lock").clone_snapshot_input();
+        let targets = match repos {
+            Some(list) if !list.is_empty() => list,
+            _ => git::discover_repos(&snap_input.roots, 4),
+        };
+        let results: Vec<FetchItemResult> = std::thread::scope(|s| {
+            let handles: Vec<_> = targets
+                .iter()
+                .map(|r| {
+                    s.spawn(move || {
+                        let out = git::pull_repo(r);
+                        let name = Path::new(r).file_name().and_then(|v| v.to_str()).unwrap_or(r).to_string();
+                        FetchItemResult {
+                            repo: name,
+                            root: r.clone(),
+                            ok: out.ok,
+                            message: out.message,
+                        }
+                    })
+                })
+                .collect();
+            handles.into_iter().filter_map(|h| h.join().ok()).collect()
+        });
+        FetchAllResponse {
+            results,
+            state: build_snapshot(&snap_input),
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+async fn checkout_branch(
+    repo: String,
+    branch: String,
+    create: bool,
+    state_handle: State<'_, SharedState>,
+) -> Result<OpWithStateResponse, String> {
+    let shared = Arc::clone(&state_handle);
+    run_blocking(move || {
+        let outcome = git::checkout_branch(&repo, &branch, create);
+        let snap_input = shared.lock().expect("runtime state lock").clone_snapshot_input();
+        OpWithStateResponse {
+            outcome,
+            state: build_snapshot(&snap_input),
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+async fn stash_op(
+    repo: String,
+    action: String,
+    message: Option<String>,
+    state_handle: State<'_, SharedState>,
+) -> Result<OpWithStateResponse, String> {
+    let shared = Arc::clone(&state_handle);
+    run_blocking(move || {
+        let outcome = git::stash_op(&repo, &action, message.as_deref());
+        let snap_input = shared.lock().expect("runtime state lock").clone_snapshot_input();
+        OpWithStateResponse {
+            outcome,
+            state: build_snapshot(&snap_input),
+        }
+    })
+    .await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_roots = git::default_workspace_roots();
@@ -553,6 +694,13 @@ pub fn run() {
             open_difftool,
             build_patch,
             save_patch_file,
+            get_repo_files,
+            get_working_diff,
+            stage_files,
+            discard_files,
+            pull_repos,
+            checkout_branch,
+            stash_op,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Multi-Repo Merge desktop app");

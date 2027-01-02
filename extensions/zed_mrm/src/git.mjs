@@ -282,18 +282,19 @@ export async function abortMerge(repoRoot) {
 }
 
 /**
- * Stages all files (`git add --all`) and commits with optional hook bypass.
+ * Stages all files (or selected paths) and commits with optional hook bypass and amend.
  * @param {string} repoRoot
  * @param {string} message
  * @param {boolean} bypassHooks
+ * @param {{ amend?: boolean, paths?: string[] }} [opts]
  * @returns {Promise<logic.CommitOutcome>}
  */
-export async function commitRepo(repoRoot, message, bypassHooks) {
+export async function commitRepo(repoRoot, message, bypassHooks, opts = {}) {
   const trimmed = message.trim();
   if (!trimmed) {
     return { kind: 'failed', step: 'message', message: 'Commit message is empty', detail: '' };
   }
-  const plan = logic.commitPlan(trimmed, bypassHooks);
+  const plan = logic.commitPlan(trimmed, bypassHooks, logic.nullDevice(), opts);
 
   const staged = await runGit(repoRoot, plan.stage.args, { env: plan.stage.env });
   if (staged.code !== 0) {
@@ -305,15 +306,17 @@ export async function commitRepo(repoRoot, message, bypassHooks) {
     };
   }
 
-  const check = await runGit(repoRoot, plan.checkStaged.args, { env: plan.checkStaged.env });
-  if (check.code === 0) return { kind: 'nothing' };
-  if (check.code !== 1) {
-    return {
-      kind: 'failed',
-      step: 'diff',
-      message: logic.summarizeGitError(check.stdout, check.stderr, check.code),
-      detail: [check.stdout, check.stderr].filter(Boolean).join('\n').trim(),
-    };
+  if (!opts.amend) {
+    const check = await runGit(repoRoot, plan.checkStaged.args, { env: plan.checkStaged.env });
+    if (check.code === 0) return { kind: 'nothing' };
+    if (check.code !== 1) {
+      return {
+        kind: 'failed',
+        step: 'diff',
+        message: logic.summarizeGitError(check.stdout, check.stderr, check.code),
+        detail: [check.stdout, check.stderr].filter(Boolean).join('\n').trim(),
+      };
+    }
   }
 
   const commitRes = await runGit(repoRoot, plan.commit.args, { env: plan.commit.env });
@@ -500,4 +503,193 @@ export async function buildPatch(repoRoot, hashes) {
     parts.push(res.stdout);
   }
   return parts.join('\n');
+}
+
+const UNMERGED_WORKING = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']);
+
+/**
+ * Lists changed (staged/unstaged/untracked) files and clean/unchanged tracked files for a repo.
+ * @param {string} repoRoot
+ * @param {boolean} [includeUnchanged]
+ */
+export async function readRepoFiles(repoRoot, includeUnchanged = true) {
+  const [statusRes, lsRes, refsRes, headRes, stashRes] = await Promise.all([
+    runGit(repoRoot, ['-c', 'core.quotePath=false', 'status', '--porcelain=v1', '-uall'], { readOnly: true }),
+    includeUnchanged
+      ? runGit(repoRoot, ['-c', 'core.quotePath=false', 'ls-files'], { readOnly: true })
+      : Promise.resolve({ code: 0, stdout: '', stderr: '' }),
+    runGit(repoRoot, ['for-each-ref', '--format=%(refname:short)', 'refs/heads'], { readOnly: true }),
+    runGit(repoRoot, ['symbolic-ref', '-q', '--short', 'HEAD'], { readOnly: true }),
+    runGit(repoRoot, ['stash', 'list'], { readOnly: true }),
+  ]);
+
+  const changed = [];
+  const changedPaths = new Set();
+  for (const line of statusRes.stdout.split(/\r?\n/)) {
+    if (line.length < 4) continue;
+    const code = line.slice(0, 2);
+    let rawPath = line.slice(3).trim();
+    if (rawPath.includes(' -> ')) rawPath = rawPath.split(' -> ').pop() || rawPath;
+    const idx = code[0];
+    const wt = code[1];
+    const untracked = code === '??';
+    const conflicted = UNMERGED_WORKING.has(code);
+    const staged = !untracked && idx !== ' ' && idx !== '?';
+    const unstaged = untracked || (wt !== ' ' && wt !== '?');
+    changedPaths.add(rawPath);
+    changed.push({
+      path: rawPath,
+      indexStatus: idx,
+      worktreeStatus: wt,
+      staged,
+      unstaged,
+      untracked,
+      conflicted,
+      statusLabel: untracked ? '??' : code,
+    });
+  }
+
+  const unchanged = [];
+  let unchangedTotal = 0;
+  if (includeUnchanged && lsRes.code === 0) {
+    for (const p of lsRes.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) {
+      if (!changedPaths.has(p)) {
+        unchangedTotal += 1;
+        if (unchanged.length < 4000) unchanged.push(p);
+      }
+    }
+  }
+
+  const localBranches = refsRes.code === 0
+    ? refsRes.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).sort()
+    : [];
+  const currentBranch = headRes.code === 0 ? headRes.stdout.trim() || null : null;
+  const stashCount = stashRes.code === 0
+    ? stashRes.stdout.split(/\r?\n/).filter((l) => l.trim() !== '').length
+    : 0;
+
+  return { changed, unchanged, unchangedTotal, localBranches, currentBranch, stashCount };
+}
+
+/**
+ * Reads working-tree diff for a modified, staged, or untracked file.
+ * @param {string} repoRoot
+ * @param {string} filePath
+ * @param {boolean} untracked
+ */
+export async function readWorkingDiff(repoRoot, filePath, untracked) {
+  if (untracked) {
+    const abs = path.resolve(repoRoot, filePath);
+    const buf = fs.readFileSync(abs);
+    if (buf.includes(0)) return { diff: '', before: '', after: '', binary: true };
+    const text = buf.toString('utf8');
+    const lines = text.split(/\r?\n/);
+    const synthetic = [
+      `diff --git a/${filePath} b/${filePath}`,
+      'new file mode 100644',
+      '--- /dev/null',
+      `+++ b/${filePath}`,
+      `@@ -0,0 +1,${lines.length} @@`,
+      ...lines.map((l) => `+${l}`),
+    ].join('\n');
+    return { diff: synthetic, before: '', after: text, binary: false };
+  }
+
+  const hasHead = (await runGit(repoRoot, ['rev-parse', '--verify', 'HEAD'], { readOnly: true })).code === 0;
+  const args = ['-c', 'core.quotePath=false', 'diff', '--no-color'];
+  if (hasHead) args.push('HEAD');
+  args.push('--', filePath);
+  const res = await runGit(repoRoot, args, { readOnly: true });
+  if (res.code !== 0) throw new Error(logic.summarizeGitError(res.stdout, res.stderr, res.code));
+  const binary = /^Binary files /m.test(res.stdout);
+  return { diff: res.stdout, before: '', after: '', binary };
+}
+
+/**
+ * Stages or unstages paths.
+ * @param {string} repoRoot
+ * @param {string[]} paths
+ * @param {boolean} stage
+ */
+export async function stageFiles(repoRoot, paths, stage) {
+  if (!paths.length) return { ok: true, message: 'No files specified' };
+  const args = stage ? ['add', '-A', '--', ...paths] : ['reset', '-q', 'HEAD', '--', ...paths];
+  const res = await runGit(repoRoot, args);
+  return {
+    ok: res.code === 0,
+    message: res.code === 0 ? (stage ? 'Staged' : 'Unstaged') : logic.summarizeGitError(res.stdout, res.stderr, res.code),
+  };
+}
+
+/**
+ * Discards tracked changes and deletes untracked files safely inside repoRoot.
+ * @param {string} repoRoot
+ * @param {string[]} trackedPaths
+ * @param {string[]} untrackedPaths
+ */
+export async function discardFiles(repoRoot, trackedPaths, untrackedPaths) {
+  if (trackedPaths.length) {
+    const hasHead = (await runGit(repoRoot, ['rev-parse', '--verify', 'HEAD'], { readOnly: true })).code === 0;
+    const args = hasHead
+      ? ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...trackedPaths]
+      : ['checkout', '--', ...trackedPaths];
+    const res = await runGit(repoRoot, args);
+    if (res.code !== 0) {
+      return { ok: false, message: logic.summarizeGitError(res.stdout, res.stderr, res.code) };
+    }
+  }
+  const canonRoot = fs.realpathSync(repoRoot);
+  for (const rel of untrackedPaths) {
+    const candidate = path.resolve(repoRoot, rel);
+    if (fs.existsSync(candidate)) {
+      const canonTarget = fs.realpathSync(candidate);
+      if (canonTarget.startsWith(`${canonRoot}${path.sep}`)) {
+        fs.rmSync(canonTarget, { recursive: true, force: true });
+      }
+    }
+  }
+  return { ok: true, message: 'Changes discarded' };
+}
+
+/**
+ * @param {string} repoRoot
+ */
+export async function pullRepo(repoRoot) {
+  const res = await runGit(repoRoot, ['pull', '--autostash']);
+  return {
+    ok: res.code === 0,
+    message: res.code === 0 ? (res.stdout.trim().split(/\r?\n/).pop() || 'Pulled') : logic.summarizeGitError(res.stdout, res.stderr, res.code),
+  };
+}
+
+/**
+ * @param {string} repoRoot
+ * @param {string} branch
+ * @param {boolean} create
+ */
+export async function checkoutBranch(repoRoot, branch, create) {
+  const trimmed = branch.trim();
+  if (!trimmed || trimmed.startsWith('-')) return { ok: false, message: `Invalid branch name '${branch}'` };
+  const args = create ? ['checkout', '-b', trimmed] : ['checkout', trimmed];
+  const res = await runGit(repoRoot, args);
+  return {
+    ok: res.code === 0,
+    message: res.code === 0 ? `Switched to ${trimmed}` : logic.summarizeGitError(res.stdout, res.stderr, res.code),
+  };
+}
+
+/**
+ * @param {string} repoRoot
+ * @param {'push' | 'pop'} action
+ * @param {string} [message]
+ */
+export async function stashOp(repoRoot, action, message) {
+  const args = action === 'pop'
+    ? ['stash', 'pop']
+    : ['stash', 'push', '-u', ...(message && message.trim() ? ['-m', message.trim()] : [])];
+  const res = await runGit(repoRoot, args);
+  return {
+    ok: res.code === 0,
+    message: res.code === 0 ? (res.stdout.trim().split(/\r?\n/).pop() || 'Stash updated') : logic.summarizeGitError(res.stdout, res.stderr, res.code),
+  };
 }

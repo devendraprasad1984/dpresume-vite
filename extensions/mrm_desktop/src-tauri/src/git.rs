@@ -388,6 +388,16 @@ pub fn abort_merge(repo_root: &str) -> SimpleOutcome {
 }
 
 pub fn commit_repo(repo_root: &str, message: &str, bypass_hooks: bool) -> CommitOutcome {
+    commit_repo_with_options(repo_root, message, bypass_hooks, false, None)
+}
+
+pub fn commit_repo_with_options(
+    repo_root: &str,
+    message: &str,
+    bypass_hooks: bool,
+    amend: bool,
+    paths: Option<&[String]>,
+) -> CommitOutcome {
     let trimmed = message.trim();
     if trimmed.is_empty() {
         return CommitOutcome::Failed {
@@ -397,7 +407,7 @@ pub fn commit_repo(repo_root: &str, message: &str, bypass_hooks: bool) -> Commit
         };
     }
     let root = Path::new(repo_root);
-    let plan = logic::commit_plan(trimmed, bypass_hooks, logic::null_device());
+    let plan = logic::commit_plan_with_options(trimmed, bypass_hooks, amend, paths, logic::null_device());
 
     let staged = run_git(root, &plan.stage.args, &plan.stage.env, false);
     if staged.code != 0 {
@@ -412,20 +422,22 @@ pub fn commit_repo(repo_root: &str, message: &str, bypass_hooks: bool) -> Commit
         };
     }
 
-    let check = run_git(root, &plan.check_staged.args, &plan.check_staged.env, false);
-    if check.code == 0 {
-        return CommitOutcome::Nothing;
-    }
-    if check.code != 1 {
-        return CommitOutcome::Failed {
-            step: "diff".to_string(),
-            message: logic::summarize_git_error(&check.stdout, &check.stderr, check.code),
-            detail: [check.stdout.trim(), check.stderr.trim()]
-                .into_iter()
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-                .join("\n"),
-        };
+    if !amend {
+        let check = run_git(root, &plan.check_staged.args, &plan.check_staged.env, false);
+        if check.code == 0 {
+            return CommitOutcome::Nothing;
+        }
+        if check.code != 1 {
+            return CommitOutcome::Failed {
+                step: "diff".to_string(),
+                message: logic::summarize_git_error(&check.stdout, &check.stderr, check.code),
+                detail: [check.stdout.trim(), check.stderr.trim()]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            };
+        }
     }
 
     let commit_res = run_git(root, &plan.commit.args, &plan.commit.env, false);
@@ -693,4 +705,325 @@ pub fn default_workspace_roots() -> Vec<String> {
         }
     }
     Vec::new()
+}
+
+// ---------------------------------------------------------------------------
+// Working-tree files, staging, discard, diff, pull, checkout, stash
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkingFileEntry {
+    pub path: String,
+    pub index_status: String,
+    pub worktree_status: String,
+    pub staged: bool,
+    pub unstaged: bool,
+    pub untracked: bool,
+    pub conflicted: bool,
+    pub status_label: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepoFilesResponse {
+    pub changed: Vec<WorkingFileEntry>,
+    pub unchanged: Vec<String>,
+    pub unchanged_total: usize,
+    pub local_branches: Vec<String>,
+    pub current_branch: Option<String>,
+    pub stash_count: usize,
+}
+
+pub fn read_repo_files(repo_root: &str, include_unchanged: bool) -> RepoFilesResponse {
+    let root = Path::new(repo_root);
+    let status_res = run_git_strs(
+        root,
+        &["-c", "core.quotePath=false", "status", "--porcelain=v1", "-uall"],
+        true,
+    );
+    let mut changed = Vec::new();
+    let mut changed_paths = std::collections::HashSet::new();
+
+    for line in status_res.stdout.lines() {
+        if line.len() < 4 {
+            continue;
+        }
+        let code = &line[..2];
+        let mut raw_path = line[3..].trim();
+        if let Some((_, dest)) = raw_path.split_once(" -> ") {
+            raw_path = dest;
+        }
+        let idx = code.chars().next().unwrap_or(' ');
+        let wt = code.chars().nth(1).unwrap_or(' ');
+        let untracked = code == "??";
+        let conflicted = matches!(code, "DD" | "AU" | "UD" | "UA" | "DU" | "AA" | "UU");
+        let staged = !untracked && idx != ' ' && idx != '?';
+        let unstaged = untracked || (wt != ' ' && wt != '?');
+        let status_label = if untracked {
+            "??".to_string()
+        } else {
+            code.to_string()
+        };
+        changed_paths.insert(raw_path.to_string());
+        changed.push(WorkingFileEntry {
+            path: raw_path.to_string(),
+            index_status: idx.to_string(),
+            worktree_status: wt.to_string(),
+            staged,
+            unstaged,
+            untracked,
+            conflicted,
+            status_label,
+        });
+    }
+
+    let mut unchanged = Vec::new();
+    let mut unchanged_total = 0usize;
+    if include_unchanged {
+        let ls_res = run_git_strs(root, &["-c", "core.quotePath=false", "ls-files"], true);
+        if ls_res.code == 0 {
+            for p in ls_res.stdout.lines().map(str::trim).filter(|s| !s.is_empty()) {
+                if !changed_paths.contains(p) {
+                    unchanged_total += 1;
+                    if unchanged.len() < 4000 {
+                        unchanged.push(p.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    let refs_res = run_git_strs(root, &["for-each-ref", "--format=%(refname:short)", "refs/heads"], true);
+    let mut local_branches: Vec<String> = refs_res
+        .stdout
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect();
+    local_branches.sort();
+
+    let head_res = run_git_strs(root, &["symbolic-ref", "-q", "--short", "HEAD"], true);
+    let current_branch = if head_res.code == 0 {
+        let s = head_res.stdout.trim();
+        if s.is_empty() { None } else { Some(s.to_string()) }
+    } else {
+        None
+    };
+
+    let stash_res = run_git_strs(root, &["stash", "list"], true);
+    let stash_count = if stash_res.code == 0 {
+        stash_res.stdout.lines().filter(|l| !l.trim().is_empty()).count()
+    } else {
+        0
+    };
+
+    RepoFilesResponse {
+        changed,
+        unchanged,
+        unchanged_total,
+        local_branches,
+        current_branch,
+        stash_count,
+    }
+}
+
+pub fn read_working_diff(repo_root: &str, file_path: &str, untracked: bool) -> Result<FileDiffDetailResponse, String> {
+    let root = Path::new(repo_root);
+    if untracked {
+        let target = root.join(file_path);
+        let bytes = fs::read(&target).map_err(|e| e.to_string())?;
+        if bytes.contains(&0) {
+            return Ok(FileDiffDetailResponse {
+                diff: String::new(),
+                before: String::new(),
+                after: String::new(),
+                binary: true,
+            });
+        }
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        let line_count = text.lines().count();
+        let mut synthetic = format!(
+            "diff --git a/{file_path} b/{file_path}\nnew file mode 100644\n--- /dev/null\n+++ b/{file_path}\n@@ -0,0 +1,{line_count} @@\n"
+        );
+        for line in text.lines() {
+            synthetic.push('+');
+            synthetic.push_str(line);
+            synthetic.push('\n');
+        }
+        return Ok(FileDiffDetailResponse {
+            diff: synthetic,
+            before: String::new(),
+            after: text,
+            binary: false,
+        });
+    }
+
+    // Diff working tree against HEAD (falls back to index/worktree diff on unborn HEAD).
+    let has_head = run_git_strs(root, &["rev-parse", "--verify", "HEAD"], true).code == 0;
+    let mut args = vec!["-c".to_string(), "core.quotePath=false".to_string(), "diff".to_string(), "--no-color".to_string()];
+    if has_head {
+        args.push("HEAD".to_string());
+    }
+    args.push("--".to_string());
+    args.push(file_path.to_string());
+    let diff_res = run_git(root, &args, &[], true);
+    if diff_res.code != 0 {
+        return Err(logic::summarize_git_error(&diff_res.stdout, &diff_res.stderr, diff_res.code));
+    }
+
+    let binary = diff_res.stdout.lines().any(|l| l.starts_with("Binary files "));
+    Ok(FileDiffDetailResponse {
+        diff: diff_res.stdout,
+        before: String::new(),
+        after: String::new(),
+        binary,
+    })
+}
+
+pub fn stage_files(repo_root: &str, paths: &[String], stage: bool) -> SimpleOutcome {
+    if paths.is_empty() {
+        return SimpleOutcome {
+            ok: true,
+            message: "No files specified".to_string(),
+        };
+    }
+    let root = Path::new(repo_root);
+    let mut args = if stage {
+        vec!["add".to_string(), "-A".to_string(), "--".to_string()]
+    } else {
+        vec!["reset".to_string(), "-q".to_string(), "HEAD".to_string(), "--".to_string()]
+    };
+    args.extend(paths.iter().cloned());
+    let res = run_git(root, &args, &[], false);
+    if res.code == 0 {
+        SimpleOutcome {
+            ok: true,
+            message: if stage { "Staged" } else { "Unstaged" }.to_string(),
+        }
+    } else {
+        SimpleOutcome {
+            ok: false,
+            message: logic::summarize_git_error(&res.stdout, &res.stderr, res.code),
+        }
+    }
+}
+
+pub fn discard_files(repo_root: &str, tracked_paths: &[String], untracked_paths: &[String]) -> SimpleOutcome {
+    let root = Path::new(repo_root);
+    if !tracked_paths.is_empty() {
+        let has_head = run_git_strs(root, &["rev-parse", "--verify", "HEAD"], true).code == 0;
+        let mut args = if has_head {
+            vec![
+                "restore".to_string(),
+                "--source=HEAD".to_string(),
+                "--staged".to_string(),
+                "--worktree".to_string(),
+                "--".to_string(),
+            ]
+        } else {
+            vec!["checkout".to_string(), "--".to_string()]
+        };
+        args.extend(tracked_paths.iter().cloned());
+        let res = run_git(root, &args, &[], false);
+        if res.code != 0 {
+            return SimpleOutcome {
+                ok: false,
+                message: logic::summarize_git_error(&res.stdout, &res.stderr, res.code),
+            };
+        }
+    }
+    let Ok(canon_root) = fs::canonicalize(root) else {
+        return SimpleOutcome {
+            ok: false,
+            message: "Invalid repository root".to_string(),
+        };
+    };
+    for rel in untracked_paths {
+        let candidate = root.join(rel);
+        if let Ok(canon_target) = fs::canonicalize(&candidate) {
+            if canon_target.starts_with(&canon_root) && canon_target != canon_root {
+                let res = if canon_target.is_dir() {
+                    fs::remove_dir_all(&canon_target)
+                } else {
+                    fs::remove_file(&canon_target)
+                };
+                if let Err(e) = res {
+                    return SimpleOutcome {
+                        ok: false,
+                        message: format!("Failed to remove {rel}: {e}"),
+                    };
+                }
+            }
+        }
+    }
+    SimpleOutcome {
+        ok: true,
+        message: "Changes discarded".to_string(),
+    }
+}
+
+pub fn pull_repo(repo_root: &str) -> SimpleOutcome {
+    let res = run_git_strs(Path::new(repo_root), &["pull", "--autostash"], false);
+    if res.code == 0 {
+        let msg = res.stdout.trim().lines().last().unwrap_or("Pulled").to_string();
+        SimpleOutcome { ok: true, message: msg }
+    } else {
+        SimpleOutcome {
+            ok: false,
+            message: logic::summarize_git_error(&res.stdout, &res.stderr, res.code),
+        }
+    }
+}
+
+pub fn checkout_branch(repo_root: &str, branch: &str, create: bool) -> SimpleOutcome {
+    let trimmed = branch.trim();
+    if trimmed.is_empty() || trimmed.starts_with('-') {
+        return SimpleOutcome {
+            ok: false,
+            message: format!("Invalid branch name '{branch}'"),
+        };
+    }
+    let args: Vec<&str> = if create {
+        vec!["checkout", "-b", trimmed]
+    } else {
+        vec!["checkout", trimmed]
+    };
+    let res = run_git_strs(Path::new(repo_root), &args, false);
+    if res.code == 0 {
+        SimpleOutcome {
+            ok: true,
+            message: format!("Switched to {trimmed}"),
+        }
+    } else {
+        SimpleOutcome {
+            ok: false,
+            message: logic::summarize_git_error(&res.stdout, &res.stderr, res.code),
+        }
+    }
+}
+
+pub fn stash_op(repo_root: &str, action: &str, message: Option<&str>) -> SimpleOutcome {
+    let root = Path::new(repo_root);
+    let res = match action {
+        "pop" => run_git_strs(root, &["stash", "pop"], false),
+        _ => {
+            let mut args = vec!["stash".to_string(), "push".to_string(), "-u".to_string()];
+            if let Some(m) = message.map(str::trim).filter(|s| !s.is_empty()) {
+                args.push("-m".to_string());
+                args.push(m.to_string());
+            }
+            run_git(root, &args, &[], false)
+        }
+    };
+    if res.code == 0 {
+        let msg = res.stdout.trim().lines().last().unwrap_or("Stash updated").to_string();
+        SimpleOutcome { ok: true, message: msg }
+    } else {
+        SimpleOutcome {
+            ok: false,
+            message: logic::summarize_git_error(&res.stdout, &res.stderr, res.code),
+        }
+    }
 }

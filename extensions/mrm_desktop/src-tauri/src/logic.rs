@@ -312,7 +312,13 @@ pub struct CommitPlan {
     pub commit: GitCmdSpec,
 }
 
-pub fn commit_plan(message: &str, bypass_hooks: bool, dev_null: &str) -> CommitPlan {
+pub fn commit_plan_with_options(
+    message: &str,
+    bypass_hooks: bool,
+    amend: bool,
+    paths: Option<&[String]>,
+    dev_null: &str,
+) -> CommitPlan {
     let mut commit_args = Vec::new();
     let mut env = Vec::new();
     if bypass_hooks {
@@ -324,12 +330,25 @@ pub fn commit_plan(message: &str, bypass_hooks: bool, dev_null: &str) -> CommitP
     if bypass_hooks {
         commit_args.push("--no-verify".to_string());
     }
+    if amend {
+        commit_args.push("--amend".to_string());
+    }
     commit_args.push("-m".to_string());
     commit_args.push(message.to_string());
 
+    let mut stage_args = vec!["add".to_string()];
+    match paths {
+        Some(list) if !list.is_empty() => {
+            stage_args.push("-A".to_string());
+            stage_args.push("--".to_string());
+            stage_args.extend(list.iter().cloned());
+        }
+        _ => stage_args.push("--all".to_string()),
+    }
+
     CommitPlan {
         stage: GitCmdSpec {
-            args: vec!["add".to_string(), "--all".to_string()],
+            args: stage_args,
             env: Vec::new(),
         },
         check_staged: GitCmdSpec {
@@ -338,6 +357,10 @@ pub fn commit_plan(message: &str, bypass_hooks: bool, dev_null: &str) -> CommitP
         },
         commit: GitCmdSpec { args: commit_args, env },
     }
+}
+
+pub fn commit_plan(message: &str, bypass_hooks: bool, dev_null: &str) -> CommitPlan {
+    commit_plan_with_options(message, bypass_hooks, false, None, dev_null)
 }
 
 pub fn parse_commit_hash(stdout: &str) -> Option<String> {

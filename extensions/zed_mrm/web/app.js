@@ -25,7 +25,45 @@
       if (p === '/api/fetch') return invoke('fetch_repos', { repos: body.repos || null });
       if (p === '/api/merge') return invoke('merge_repos', { items: body.items || [] });
       if (p === '/api/abort') return invoke('abort_merge', { repo: body.repo });
-      if (p === '/api/commit') return invoke('commit_repos', { repos: body.repos || [], message: body.message || '', bypassHooks: Boolean(body.bypassHooks) });
+      if (p === '/api/commit') {
+        return invoke('commit_repos', {
+          repos: body.repos || [],
+          message: body.message || '',
+          bypassHooks: Boolean(body.bypassHooks),
+          amend: Boolean(body.amend),
+          files: Array.isArray(body.files) ? body.files : null,
+        });
+      }
+      if (p === '/api/repo-files') {
+        return invoke('get_repo_files', {
+          repo: parsed.searchParams.get('repo') || '',
+          includeUnchanged: parsed.searchParams.get('includeUnchanged') !== 'false',
+        });
+      }
+      if (p === '/api/working-diff') {
+        return invoke('get_working_diff', {
+          repo: parsed.searchParams.get('repo') || '',
+          path: parsed.searchParams.get('path') || '',
+          untracked: parsed.searchParams.get('untracked') === 'true',
+        });
+      }
+      if (p === '/api/stage') {
+        return invoke('stage_files', { repo: body.repo || '', paths: body.paths || [], stage: Boolean(body.stage) });
+      }
+      if (p === '/api/discard') {
+        return invoke('discard_files', {
+          repo: body.repo || '',
+          trackedPaths: body.trackedPaths || [],
+          untrackedPaths: body.untrackedPaths || [],
+        });
+      }
+      if (p === '/api/pull') return invoke('pull_repos', { repos: body.repos || null });
+      if (p === '/api/checkout') {
+        return invoke('checkout_branch', { repo: body.repo || '', branch: body.branch || '', create: Boolean(body.create) });
+      }
+      if (p === '/api/stash') {
+        return invoke('stash_op', { repo: body.repo || '', action: body.action || 'push', message: body.message || null });
+      }
       if (p === '/api/push') return invoke('push_repos', { repos: body.repos || [], bypassHooks: Boolean(body.bypassHooks) });
       if (p === '/api/log') {
         return invoke('get_log', {
@@ -91,6 +129,7 @@
   const allSourcesList = byId('all-sources');
   const applyAllBtn = byId('apply-all');
   const fetchAllBtn = byId('fetch-all');
+  const pullAllBtn = byId('pull-all');
   const refreshBtn = byId('refresh');
   const checkAllBox = byId('check-all');
   const repoRowsBody = byId('repo-rows');
@@ -132,6 +171,36 @@
   const diffCloseBtn = byId('diff-close');
   const diffModalBody = byId('diff-modal-body');
 
+  // Merge & Sync Repository Inspector + Inline Commit elements
+  const repoInspectorEl = byId('repo-inspector');
+  const inspRepoNameEl = byId('insp-repo-name');
+  const inspBranchSelect = byId('insp-branch-select');
+  const inspNewBranchBtn = byId('insp-new-branch');
+  const inspPullBtn = byId('insp-pull');
+  const inspStashPushBtn = byId('insp-stash-push');
+  const inspStashPopBtn = byId('insp-stash-pop');
+  const filterChangedBtn = byId('filter-changed');
+  const filterUnchangedBtn = byId('filter-unchanged');
+  const filterAllBtn = byId('filter-all');
+  const inspFileSearch = byId('insp-file-search');
+  const inspFileActionsBar = byId('insp-file-actions');
+  const inspCheckAllBox = byId('insp-check-all');
+  const inspStageBtn = byId('insp-stage');
+  const inspUnstageBtn = byId('insp-unstage');
+  const inspDiscardBtn = byId('insp-discard');
+  const inspFileList = byId('insp-file-list');
+  const commitTargetRepoBtn = byId('commit-target-repo');
+  const commitTargetFilesBtn = byId('commit-target-files');
+  const commitTargetAllBtn = byId('commit-target-all');
+  const inlineCommitMsg = byId('inline-commit-msg');
+  const inlineBypassHooksBox = byId('inline-bypass-hooks');
+  const inlineAmendBox = byId('inline-amend');
+  const inlineCommitBtn = byId('inline-commit-btn');
+  const inlineCommitPushBtn = byId('inline-commit-push-btn');
+  const workingDiffTitleEl = byId('working-diff-title');
+  const workingOpenModalBtn = byId('working-open-modal');
+  const workingDiffPreviewEl = byId('working-diff-preview');
+
   const commitDialog = byId('commit-dialog');
   const commitForm = byId('commit-form');
   const commitSummaryEl = byId('commit-summary');
@@ -145,6 +214,14 @@
   const confirmSummaryEl = byId('confirm-summary');
   const confirmOkBtn = byId('confirm-ok');
   const confirmCancelBtn = byId('confirm-cancel');
+
+  const promptDialog = byId('prompt-dialog');
+  const promptForm = byId('prompt-form');
+  const promptTitleEl = byId('prompt-title');
+  const promptLabelEl = byId('prompt-label');
+  const promptInput = byId('prompt-input');
+  const promptOkBtn = byId('prompt-ok');
+  const promptCancelBtn = byId('prompt-cancel');
 
   /** @type {any} */
   let state = { repositories: [], allSources: [], preferredSource: 'origin/develop', bypassHooks: false, bypassPushHooks: false };
@@ -172,6 +249,24 @@
   let diffViewMode = 'split';
   /** @type {Map<string, any>} */
   const diffCache = new Map();
+
+  // Merge & Sync Inspector state
+  /** @type {string | null} */
+  let activeRepoRoot = null;
+  /** @type {any} */
+  let activeRepoFiles = null;
+  /** @type {'changed' | 'unchanged' | 'all'} */
+  let inspFilter = 'changed';
+  /** @type {Set<string>} */
+  const checkedChangedPaths = new Set();
+  /** @type {any} */
+  let activeWorkingFile = null;
+  /** @type {any} */
+  let activeWorkingDiff = null;
+  /** @type {'repo' | 'files' | 'all'} */
+  let commitTargetMode = 'repo';
+  /** @type {'log' | 'working'} */
+  let diffModalSource = 'log';
 
   // Tabs
   document.querySelectorAll('.tab').forEach((btn) => {
@@ -251,6 +346,11 @@
 
     for (const r of repos) {
       const tr = document.createElement('tr');
+      if (activeRepoRoot === r.root) tr.classList.add('selected');
+      tr.addEventListener('click', (ev) => {
+        if (ev.target instanceof HTMLElement && ev.target.closest('input, button, select')) return;
+        selectInspectorRepo(r.root);
+      });
       const mergeable = Boolean(r.status?.canMerge) && !busy;
 
       const checkTd = document.createElement('td');
@@ -375,6 +475,19 @@
     }
     if (state.logScope) logScopeSelect.value = state.logScope;
 
+    inlineBypassHooksBox.checked = Boolean(state.bypassHooks);
+    if (repos.length === 0) {
+      activeRepoRoot = null;
+      repoInspectorEl.hidden = true;
+    } else {
+      if (!activeRepoRoot || !repos.some((r) => r.root === activeRepoRoot)) {
+        const firstDirty = repos.find((r) => r.canCommit);
+        activeRepoRoot = (firstDirty || repos[0]).root;
+      }
+      repoInspectorEl.hidden = false;
+      loadInspectorRepo(activeRepoRoot);
+    }
+
     updateBulkButtons();
   }
 
@@ -392,7 +505,40 @@
     pushAllBtn.disabled = busy || !repos.some((r) => r.canPush);
     fetchAllBtn.disabled = busy;
     fetchAllBtn.textContent = busy ? 'Working…' : 'Fetch All';
+    pullAllBtn.disabled = busy || repos.length === 0;
     refreshBtn.disabled = busy;
+    updateInlineCommitControls();
+  }
+
+  /** @param {string} title @param {string} label @param {string} [okLabel] */
+  function promptText(title, label, okLabel = 'Create') {
+    return new Promise((resolve) => {
+      promptTitleEl.textContent = title;
+      promptLabelEl.textContent = label;
+      promptOkBtn.textContent = okLabel;
+      promptInput.value = '';
+      const cleanup = () => {
+        promptForm.removeEventListener('submit', onOk);
+        promptCancelBtn.removeEventListener('click', onCancel);
+      };
+      const onOk = (e) => {
+        e.preventDefault();
+        const val = promptInput.value.trim();
+        if (!val) return;
+        cleanup();
+        promptDialog.close();
+        resolve(val);
+      };
+      const onCancel = () => {
+        cleanup();
+        promptDialog.close();
+        resolve(null);
+      };
+      promptForm.addEventListener('submit', onOk);
+      promptCancelBtn.addEventListener('click', onCancel);
+      promptDialog.showModal();
+      promptInput.focus();
+    });
   }
 
   /** @param {string} title @param {string} summary @param {string} okLabel */
@@ -661,10 +807,33 @@
   });
 
   bypassHooksBox.addEventListener('change', async () => {
+    inlineBypassHooksBox.checked = bypassHooksBox.checked;
     state = await api('/api/prefs', { method: 'POST', body: JSON.stringify({ bypassHooks: bypassHooksBox.checked }) });
+  });
+  inlineBypassHooksBox.addEventListener('change', async () => {
+    bypassHooksBox.checked = inlineBypassHooksBox.checked;
+    state = await api('/api/prefs', { method: 'POST', body: JSON.stringify({ bypassHooks: inlineBypassHooksBox.checked }) });
   });
   bypassPushHooksBox.addEventListener('change', async () => {
     state = await api('/api/prefs', { method: 'POST', body: JSON.stringify({ bypassPushHooks: bypassPushHooksBox.checked }) });
+  });
+
+  pullAllBtn.addEventListener('click', async () => {
+    busy = true;
+    updateBulkButtons();
+    showBanner('');
+    try {
+      const res = await api('/api/pull', { method: 'POST', body: JSON.stringify({}) });
+      const lines = res.results.map((r) => `${r.repo}: ${r.message}`);
+      const failed = res.results.some((r) => !r.ok);
+      showBanner(lines.join('\n'), failed);
+      renderState(res.state);
+    } catch (err) {
+      showBanner(err.message, true);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
   });
 
   mergeCheckedBtn.addEventListener('click', () => {
@@ -966,7 +1135,47 @@
   }
 
   function renderDiffModal() {
+    if (diffModalSource === 'working') {
+      if (!activeRepoRoot || !activeWorkingFile || !activeWorkingDiff) return;
+      const files = activeRepoFiles?.changed || [];
+      const idx = files.findIndex((f) => f.path === activeWorkingFile.path);
+      const repoName = (state.repositories || []).find((r) => r.root === activeRepoRoot)?.name || '';
+      diffStatusBadge.textContent = activeWorkingFile.untracked ? 'Untracked' : (activeWorkingFile.statusLabel || 'M');
+      diffFileTitle.textContent = activeWorkingFile.path;
+      diffCommitMeta.textContent = `${repoName} · Working Tree`;
+
+      const parsed = parseUnifiedDiff(activeWorkingDiff.diff || '');
+      const plus = document.createElement('span');
+      plus.className = 'plus';
+      plus.textContent = `+${parsed.additions}`;
+      const minus = document.createElement('span');
+      minus.className = 'minus';
+      minus.textContent = `-${parsed.deletions}`;
+      diffStatsEl.replaceChildren(plus, minus);
+
+      diffPrevBtn.disabled = idx <= 0;
+      diffNextBtn.disabled = idx < 0 || idx >= files.length - 1;
+      diffExternalBtn.hidden = true;
+      diffModeSplitBtn.classList.toggle('active', diffViewMode === 'split');
+      diffModeUnifiedBtn.classList.toggle('active', diffViewMode === 'unified');
+
+      if (activeWorkingDiff.binary) {
+        const notice = document.createElement('div');
+        notice.className = 'diff-notice';
+        notice.textContent = 'Binary file changed (no textual diff available).';
+        diffModalBody.replaceChildren(notice);
+        return;
+      }
+
+      const view = diffViewMode === 'split'
+        ? renderSplitDiffElement(activeWorkingDiff.diff || '')
+        : renderUnifiedDiffElement(activeWorkingDiff.diff || '');
+      diffModalBody.replaceChildren(view);
+      return;
+    }
+
     if (!activeDetail || !activeFile || !activeDiffData) return;
+    diffExternalBtn.hidden = false;
     const files = activeDetail.files || [];
     const idx = files.indexOf(activeFile);
 
@@ -1006,12 +1215,25 @@
   }
 
   /**
-   * Opens the File Diff Viewer modal for a changed file.
+   * Opens the File Diff Viewer modal for a changed file in Log.
    * @param {any} file
    */
   async function openFileDiffModal(file) {
+    diffModalSource = 'log';
     await selectChangedFile(file);
     if (!activeDiffData) return;
+    renderDiffModal();
+    if (!diffDialog.open) diffDialog.showModal();
+  }
+
+  /**
+   * Opens the File Diff Viewer modal for a working-tree file in Merge & Sync.
+   * @param {any} file
+   */
+  async function openWorkingDiffModal(file) {
+    diffModalSource = 'working';
+    await selectWorkingFile(file);
+    if (!activeWorkingDiff) return;
     renderDiffModal();
     if (!diffDialog.open) diffDialog.showModal();
   }
@@ -1071,23 +1293,520 @@
     renderDiffModal();
   });
   diffPrevBtn.addEventListener('click', () => {
+    if (diffModalSource === 'working') {
+      const files = activeRepoFiles?.changed || [];
+      const idx = activeWorkingFile ? files.findIndex((f) => f.path === activeWorkingFile.path) : -1;
+      if (idx > 0) openWorkingDiffModal(files[idx - 1]);
+      return;
+    }
     if (!activeDetail || !activeFile) return;
     const idx = activeDetail.files.indexOf(activeFile);
     if (idx > 0) openFileDiffModal(activeDetail.files[idx - 1]);
   });
   diffNextBtn.addEventListener('click', () => {
+    if (diffModalSource === 'working') {
+      const files = activeRepoFiles?.changed || [];
+      const idx = activeWorkingFile ? files.findIndex((f) => f.path === activeWorkingFile.path) : -1;
+      if (idx >= 0 && idx < files.length - 1) openWorkingDiffModal(files[idx + 1]);
+      return;
+    }
     if (!activeDetail || !activeFile) return;
     const idx = activeDetail.files.indexOf(activeFile);
     if (idx >= 0 && idx < activeDetail.files.length - 1) openFileDiffModal(activeDetail.files[idx + 1]);
   });
   diffCopyBtn.addEventListener('click', async () => {
-    if (activeDiffData?.diff) await navigator.clipboard.writeText(activeDiffData.diff);
+    const text = diffModalSource === 'working' ? activeWorkingDiff?.diff : activeDiffData?.diff;
+    if (text) await navigator.clipboard.writeText(text);
   });
   diffExternalBtn.addEventListener('click', () => openDifftoolBtn.click());
   diffCloseBtn.addEventListener('click', () => diffDialog.close());
   diffDialog.addEventListener('keydown', (e) => {
     if (e.key === '[') diffPrevBtn.click();
     else if (e.key === ']') diffNextBtn.click();
+  });
+
+  // -------------------------------------------------------------------------
+  // Merge & Sync Repository Inspector & Inline Commit Composer
+  // -------------------------------------------------------------------------
+  function selectInspectorRepo(root) {
+    if (activeRepoRoot === root) return;
+    activeRepoRoot = root;
+    checkedChangedPaths.clear();
+    activeWorkingFile = null;
+    activeWorkingDiff = null;
+    workingOpenModalBtn.hidden = true;
+    workingDiffTitleEl.textContent = 'Working diff preview';
+    workingDiffPreviewEl.textContent = 'Select a changed file to preview its working diff, or double-click to open the Diff Viewer.';
+    renderState(state);
+  }
+
+  async function loadInspectorRepo(root) {
+    if (!root) return;
+    const repoObj = (state.repositories || []).find((r) => r.root === root);
+    if (!repoObj) return;
+    inspRepoNameEl.textContent = repoObj.name;
+    try {
+      const filesData = await api(`/api/repo-files?repo=${encodeURIComponent(root)}&includeUnchanged=true`);
+      if (activeRepoRoot !== root) return;
+      activeRepoFiles = filesData;
+      // Keep only still-existing checked changed files
+      const validPaths = new Set((filesData.changed || []).map((f) => f.path));
+      for (const p of [...checkedChangedPaths]) {
+        if (!validPaths.has(p)) checkedChangedPaths.delete(p);
+      }
+      renderInspector();
+    } catch (err) {
+      inspFileList.replaceChildren();
+      const li = document.createElement('li');
+      li.textContent = `Error loading files: ${err.message}`;
+      inspFileList.appendChild(li);
+    }
+  }
+
+  function renderInspector() {
+    if (!activeRepoFiles) return;
+    const changed = activeRepoFiles.changed || [];
+    const unchanged = activeRepoFiles.unchanged || [];
+    const unchangedTotal = activeRepoFiles.unchangedTotal ?? unchanged.length;
+
+    // Branches dropdown + Stash count
+    const branches = activeRepoFiles.localBranches || [];
+    inspBranchSelect.replaceChildren(
+      ...branches.map((b) => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        return opt;
+      }),
+    );
+    if (activeRepoFiles.currentBranch && branches.includes(activeRepoFiles.currentBranch)) {
+      inspBranchSelect.value = activeRepoFiles.currentBranch;
+    }
+    const stashCount = activeRepoFiles.stashCount || 0;
+    inspStashPopBtn.textContent = stashCount > 0 ? `Pop Stash (${stashCount})` : 'Pop Stash';
+    inspStashPopBtn.disabled = busy || stashCount === 0;
+    inspStashPushBtn.disabled = busy || changed.length === 0;
+    inspPullBtn.disabled = busy;
+    inspBranchSelect.disabled = busy || branches.length === 0;
+    inspNewBranchBtn.disabled = busy;
+
+    filterChangedBtn.textContent = `Changed (${changed.length})`;
+    filterUnchangedBtn.textContent = `Unchanged (${unchangedTotal})`;
+    filterAllBtn.textContent = `All (${changed.length + unchangedTotal})`;
+    filterChangedBtn.classList.toggle('active', inspFilter === 'changed');
+    filterUnchangedBtn.classList.toggle('active', inspFilter === 'unchanged');
+    filterAllBtn.classList.toggle('active', inspFilter === 'all');
+
+    const query = inspFileSearch.value.trim().toLowerCase();
+    const filteredChanged = query ? changed.filter((f) => f.path.toLowerCase().includes(query)) : changed;
+    const filteredUnchanged = query ? unchanged.filter((p) => p.toLowerCase().includes(query)) : unchanged;
+
+    inspFileActionsBar.hidden = inspFilter === 'unchanged';
+    inspFileList.replaceChildren();
+
+    if (inspFilter === 'changed' || inspFilter === 'all') {
+      for (const f of filteredChanged) {
+        const li = document.createElement('li');
+        if (activeWorkingFile && activeWorkingFile.path === f.path) li.classList.add('active');
+        li.title = 'Click to preview diff · Double-click to open Diff Viewer';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = checkedChangedPaths.has(f.path);
+        cb.addEventListener('click', (ev) => ev.stopPropagation());
+        cb.addEventListener('change', () => {
+          if (cb.checked) checkedChangedPaths.add(f.path);
+          else checkedChangedPaths.delete(f.path);
+          updateFileActionButtons();
+          updateInlineCommitControls();
+        });
+
+        const tag = document.createElement('span');
+        const cls = f.conflicted ? 'conflicted' : f.untracked ? 'untracked' : f.staged && !f.unstaged ? 'staged' : 'unstaged';
+        tag.className = `file-status-tag ${cls}`;
+        tag.textContent = f.statusLabel || 'M';
+
+        const pathSpan = document.createElement('span');
+        pathSpan.className = 'file-path-text mono';
+        pathSpan.textContent = f.path;
+
+        li.append(cb, tag, pathSpan);
+        if (f.staged) {
+          const pill = document.createElement('span');
+          pill.className = 'file-stage-pill';
+          pill.textContent = 'staged';
+          li.appendChild(pill);
+        }
+
+        li.addEventListener('click', () => selectWorkingFile(f));
+        li.addEventListener('dblclick', () => openWorkingDiffModal(f));
+        inspFileList.appendChild(li);
+      }
+    }
+
+    if (inspFilter === 'unchanged' || inspFilter === 'all') {
+      for (const p of filteredUnchanged) {
+        const li = document.createElement('li');
+        const tag = document.createElement('span');
+        tag.className = 'file-status-tag clean';
+        tag.textContent = '—';
+        const pathSpan = document.createElement('span');
+        pathSpan.className = 'file-path-text mono muted';
+        pathSpan.textContent = p;
+        li.append(tag, pathSpan);
+        inspFileList.appendChild(li);
+      }
+      if (unchangedTotal > unchanged.length) {
+        const li = document.createElement('li');
+        li.className = 'muted small';
+        li.textContent = `Showing first ${unchanged.length} of ${unchangedTotal} unchanged files (use filter to narrow).`;
+        inspFileList.appendChild(li);
+      }
+    }
+
+    if (inspFileList.children.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'muted';
+      li.textContent = inspFilter === 'changed' ? 'Working tree clean — no uncommitted changes.' : 'No matching files.';
+      inspFileList.appendChild(li);
+    }
+
+    updateFileActionButtons();
+    updateInlineCommitControls();
+  }
+
+  function updateFileActionButtons() {
+    const changed = activeRepoFiles?.changed || [];
+    const selectedFiles = changed.filter((f) => checkedChangedPaths.has(f.path));
+    inspCheckAllBox.disabled = changed.length === 0;
+    inspCheckAllBox.checked = changed.length > 0 && selectedFiles.length === changed.length;
+    inspCheckAllBox.indeterminate = selectedFiles.length > 0 && selectedFiles.length < changed.length;
+
+    inspStageBtn.disabled = busy || !selectedFiles.some((f) => f.unstaged || f.untracked);
+    inspUnstageBtn.disabled = busy || !selectedFiles.some((f) => f.staged);
+    inspDiscardBtn.disabled = busy || selectedFiles.length === 0;
+  }
+
+  function updateInlineCommitControls() {
+    const repos = state.repositories || [];
+    const activeRepo = repos.find((r) => r.root === activeRepoRoot);
+    const dirtyRepos = repos.filter((r) => r.canCommit);
+    const checkedCount = checkedChangedPaths.size;
+
+    commitTargetRepoBtn.textContent = activeRepo ? `Active (${activeRepo.name})` : 'Active Repo';
+    commitTargetFilesBtn.textContent = `Checked Files (${checkedCount})`;
+    commitTargetFilesBtn.disabled = checkedCount === 0;
+    commitTargetAllBtn.textContent = `All Dirty (${dirtyRepos.length})`;
+
+    if (commitTargetMode === 'files' && checkedCount === 0) {
+      commitTargetMode = 'repo';
+    }
+    commitTargetRepoBtn.classList.toggle('active', commitTargetMode === 'repo');
+    commitTargetFilesBtn.classList.toggle('active', commitTargetMode === 'files');
+    commitTargetAllBtn.classList.toggle('active', commitTargetMode === 'all');
+
+    inlineAmendBox.disabled = commitTargetMode === 'all';
+    if (commitTargetMode === 'all') inlineAmendBox.checked = false;
+
+    const hasMsg = inlineCommitMsg.value.trim().length > 0;
+    const canRun =
+      !busy &&
+      hasMsg &&
+      (commitTargetMode === 'all'
+        ? dirtyRepos.length > 0
+        : commitTargetMode === 'files'
+          ? Boolean(activeRepo) && checkedCount > 0
+          : Boolean(activeRepo) && (activeRepo.canCommit || inlineAmendBox.checked));
+
+    inlineCommitBtn.disabled = !canRun;
+    inlineCommitPushBtn.disabled = !canRun;
+  }
+
+  async function selectWorkingFile(file) {
+    if (!activeRepoRoot) return;
+    activeWorkingFile = file;
+    renderInspector();
+    workingDiffTitleEl.textContent = `${file.path} (Working Tree)`;
+    workingOpenModalBtn.hidden = false;
+    workingDiffPreviewEl.textContent = 'Loading diff…';
+    try {
+      const diffData = await api(
+        `/api/working-diff?repo=${encodeURIComponent(activeRepoRoot)}&path=${encodeURIComponent(file.path)}&untracked=${file.untracked ? 'true' : 'false'}`,
+      );
+      activeWorkingDiff = diffData;
+      if (diffData.binary) {
+        workingDiffPreviewEl.textContent = 'Binary file (textual diff not available).';
+      } else {
+        workingDiffPreviewEl.replaceChildren(renderUnifiedDiffElement(diffData.diff));
+      }
+    } catch (err) {
+      workingDiffPreviewEl.textContent = `Failed to load working diff: ${err.message}`;
+    }
+  }
+
+  workingOpenModalBtn.addEventListener('click', () => {
+    if (activeWorkingFile) openWorkingDiffModal(activeWorkingFile);
+  });
+
+  [
+    ['changed', filterChangedBtn],
+    ['unchanged', filterUnchangedBtn],
+    ['all', filterAllBtn],
+  ].forEach(([mode, btn]) => {
+    btn.addEventListener('click', () => {
+      inspFilter = mode;
+      renderInspector();
+    });
+  });
+
+  inspFileSearch.addEventListener('input', renderInspector);
+  inspCheckAllBox.addEventListener('change', () => {
+    const changed = activeRepoFiles?.changed || [];
+    if (inspCheckAllBox.checked) changed.forEach((f) => checkedChangedPaths.add(f.path));
+    else checkedChangedPaths.clear();
+    renderInspector();
+  });
+
+  inspStageBtn.addEventListener('click', async () => {
+    if (!activeRepoRoot || checkedChangedPaths.size === 0) return;
+    busy = true;
+    updateBulkButtons();
+    try {
+      const res = await api('/api/stage', {
+        method: 'POST',
+        body: JSON.stringify({ repo: activeRepoRoot, paths: [...checkedChangedPaths], stage: true }),
+      });
+      if (!res.outcome.ok) showBanner(res.outcome.message, true);
+      renderState(res.state);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  });
+
+  inspUnstageBtn.addEventListener('click', async () => {
+    if (!activeRepoRoot || checkedChangedPaths.size === 0) return;
+    busy = true;
+    updateBulkButtons();
+    try {
+      const res = await api('/api/stage', {
+        method: 'POST',
+        body: JSON.stringify({ repo: activeRepoRoot, paths: [...checkedChangedPaths], stage: false }),
+      });
+      if (!res.outcome.ok) showBanner(res.outcome.message, true);
+      renderState(res.state);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  });
+
+  inspDiscardBtn.addEventListener('click', async () => {
+    if (!activeRepoRoot || checkedChangedPaths.size === 0) return;
+    const changed = activeRepoFiles?.changed || [];
+    const selected = changed.filter((f) => checkedChangedPaths.has(f.path));
+    const trackedPaths = selected.filter((f) => !f.untracked).map((f) => f.path);
+    const untrackedPaths = selected.filter((f) => f.untracked).map((f) => f.path);
+    const ok = await confirmAction(
+      'Discard Local Changes',
+      `Discard ${selected.length} file(s)?\n${selected.map((f) => `   ${f.path}`).join('\n')}\n\nThis cannot be undone.`,
+      'Discard',
+    );
+    if (!ok) return;
+    busy = true;
+    updateBulkButtons();
+    try {
+      const res = await api('/api/discard', {
+        method: 'POST',
+        body: JSON.stringify({ repo: activeRepoRoot, trackedPaths, untrackedPaths }),
+      });
+      checkedChangedPaths.clear();
+      activeWorkingFile = null;
+      activeWorkingDiff = null;
+      workingOpenModalBtn.hidden = true;
+      workingDiffPreviewEl.textContent = 'Select a changed file to preview its working diff.';
+      showBanner(res.outcome.message, !res.outcome.ok);
+      renderState(res.state);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  });
+
+  inspBranchSelect.addEventListener('change', async () => {
+    if (!activeRepoRoot || !inspBranchSelect.value) return;
+    busy = true;
+    updateBulkButtons();
+    try {
+      const res = await api('/api/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ repo: activeRepoRoot, branch: inspBranchSelect.value, create: false }),
+      });
+      showBanner(res.outcome.message, !res.outcome.ok);
+      renderState(res.state);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  });
+
+  inspNewBranchBtn.addEventListener('click', async () => {
+    if (!activeRepoRoot) return;
+    const branch = await promptText('Create Branch', 'New branch name:', 'Create & Checkout');
+    if (!branch) return;
+    busy = true;
+    updateBulkButtons();
+    try {
+      const res = await api('/api/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ repo: activeRepoRoot, branch: branch.trim(), create: true }),
+      });
+      showBanner(res.outcome.message, !res.outcome.ok);
+      renderState(res.state);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  });
+
+  inspPullBtn.addEventListener('click', async () => {
+    if (!activeRepoRoot) return;
+    busy = true;
+    updateBulkButtons();
+    try {
+      const res = await api('/api/pull', { method: 'POST', body: JSON.stringify({ repos: [activeRepoRoot] }) });
+      const r = res.results[0];
+      if (r) showBanner(`${r.repo}: ${r.message}`, !r.ok);
+      renderState(res.state);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  });
+
+  inspStashPushBtn.addEventListener('click', async () => {
+    if (!activeRepoRoot) return;
+    busy = true;
+    updateBulkButtons();
+    try {
+      const res = await api('/api/stash', { method: 'POST', body: JSON.stringify({ repo: activeRepoRoot, action: 'push' }) });
+      showBanner(res.outcome.message, !res.outcome.ok);
+      renderState(res.state);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  });
+
+  inspStashPopBtn.addEventListener('click', async () => {
+    if (!activeRepoRoot) return;
+    busy = true;
+    updateBulkButtons();
+    try {
+      const res = await api('/api/stash', { method: 'POST', body: JSON.stringify({ repo: activeRepoRoot, action: 'pop' }) });
+      showBanner(res.outcome.message, !res.outcome.ok);
+      renderState(res.state);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  });
+
+  commitTargetRepoBtn.addEventListener('click', () => {
+    commitTargetMode = 'repo';
+    updateInlineCommitControls();
+  });
+  commitTargetFilesBtn.addEventListener('click', () => {
+    if (checkedChangedPaths.size > 0) {
+      commitTargetMode = 'files';
+      updateInlineCommitControls();
+    }
+  });
+  commitTargetAllBtn.addEventListener('click', () => {
+    commitTargetMode = 'all';
+    updateInlineCommitControls();
+  });
+  inlineCommitMsg.addEventListener('input', updateInlineCommitControls);
+  inlineAmendBox.addEventListener('change', updateInlineCommitControls);
+
+  async function runInlineCommit(andPush) {
+    const message = inlineCommitMsg.value.trim();
+    if (!message) return;
+    const repos = state.repositories || [];
+    const targetRepos =
+      commitTargetMode === 'all'
+        ? repos.filter((r) => r.canCommit).map((r) => r.root)
+        : activeRepoRoot
+          ? [activeRepoRoot]
+          : [];
+    if (targetRepos.length === 0) return;
+
+    const files = commitTargetMode === 'files' ? [...checkedChangedPaths] : undefined;
+    const bypassHooks = inlineBypassHooksBox.checked;
+    const amend = commitTargetMode !== 'all' && inlineAmendBox.checked;
+    lastCommitMessage = message;
+
+    busy = true;
+    updateBulkButtons();
+    showBanner('');
+    try {
+      const commitRes = await api('/api/commit', {
+        method: 'POST',
+        body: JSON.stringify({ repos: targetRepos, message, bypassHooks, amend, files }),
+      });
+      for (const r of commitRes.results) {
+        rowNotes.set(r.root, { text: r.statusText, severity: r.outcome.kind === 'failed' ? 'error' : 'ok' });
+      }
+      const failed = commitRes.results.filter((r) => r.outcome.kind === 'failed');
+      let bannerText = commitRes.report;
+      let isErr = failed.length > 0;
+      if (failed[0]?.outcome?.detail) bannerText += `\n\n${failed[0].outcome.detail}`;
+
+      if (failed.length === 0) {
+        inlineCommitMsg.value = '';
+        inlineAmendBox.checked = false;
+        checkedChangedPaths.clear();
+        activeWorkingFile = null;
+        activeWorkingDiff = null;
+        workingOpenModalBtn.hidden = true;
+        workingDiffPreviewEl.textContent = 'Select a changed file to preview its working diff.';
+      }
+
+      let nextState = commitRes.state;
+      if (andPush && failed.length === 0) {
+        const pushRes = await api('/api/push', {
+          method: 'POST',
+          body: JSON.stringify({ repos: targetRepos, bypassHooks: bypassPushHooksBox.checked }),
+        });
+        for (const r of pushRes.results) {
+          rowNotes.set(r.root, {
+            text: r.statusText,
+            severity: r.outcome.kind === 'failed' || r.outcome.kind === 'rejected' ? 'error' : 'ok',
+          });
+        }
+        const pushFailed = pushRes.results.some((r) => r.outcome.kind === 'failed' || r.outcome.kind === 'rejected');
+        if (pushRes.report) bannerText += `\n${pushRes.report}`;
+        if (pushFailed) isErr = true;
+        nextState = pushRes.state;
+      }
+
+      showBanner(bannerText, isErr);
+      renderState(nextState);
+    } catch (err) {
+      showBanner(err.message, true);
+    } finally {
+      busy = false;
+      updateBulkButtons();
+    }
+  }
+
+  inlineCommitBtn.addEventListener('click', () => runInlineCommit(false));
+  inlineCommitPushBtn.addEventListener('click', () => runInlineCommit(true));
+  inlineCommitMsg.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !inlineCommitBtn.disabled) {
+      e.preventDefault();
+      runInlineCommit(false);
+    }
   });
 
   openDifftoolBtn.addEventListener('click', async () => {

@@ -260,20 +260,23 @@ export function nullDevice(platform = process.platform) {
 }
 
 /**
- * Builds the git invocations for staging all files, checking staged diff, and committing.
+ * Builds the git invocations for staging selected/all files, checking staged diff, and committing.
  * @param {string} message
  * @param {boolean} bypassHooks
  * @param {string} [devNull]
+ * @param {{ amend?: boolean, paths?: string[] }} [opts]
  */
-export function commitPlan(message, bypassHooks, devNull = nullDevice()) {
+export function commitPlan(message, bypassHooks, devNull = nullDevice(), opts = {}) {
   const config = bypassHooks ? ['-c', `core.hooksPath=${devNull}`] : [];
   /** @type {Record<string, string>} */
   const env = bypassHooks ? { HUSKY: '0' } : {};
   const commitArgs = [...config, 'commit'];
   if (bypassHooks) commitArgs.push('--no-verify');
+  if (opts.amend) commitArgs.push('--amend');
   commitArgs.push('-m', message);
+  const stageArgs = opts.paths && opts.paths.length > 0 ? ['add', '-A', '--', ...opts.paths] : ['add', '--all'];
   return {
-    stage: { args: ['add', '--all'], env: {} },
+    stage: { args: stageArgs, env: {} },
     checkStaged: { args: ['diff', '--cached', '--quiet'], env: {} },
     commit: { args: commitArgs, env },
   };

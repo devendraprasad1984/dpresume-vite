@@ -18,16 +18,23 @@ import {
 import {
   abortMerge,
   buildPatch,
+  checkoutBranch,
   commitRepo,
+  discardFiles,
   discoverRepos,
   fetchRepo,
   inspectRepo,
   launchDifftool,
   mergeRepo,
+  pullRepo,
   pushRepo,
   readCommitDetail,
   readFileDiffDetail,
   readLog,
+  readRepoFiles,
+  readWorkingDiff,
+  stageFiles,
+  stashOp,
 } from './git.mjs';
 import { loadPrefs, savePrefs } from './state.mjs';
 
@@ -239,14 +246,17 @@ export async function startWebServer(options) {
         const body = await readJsonBody(req);
         const message = String(body.message ?? '');
         const bypassHooks = Boolean(body.bypassHooks);
+        const amend = Boolean(body.amend);
+        const files = Array.isArray(body.files) ? body.files.map(String) : undefined;
         const workspaceKey = getWorkspaceKey();
         savePrefs(workspaceKey, { bypassHooks });
         /** @type {string[]} */
         const repos = Array.isArray(body.repos) ? body.repos : [];
+        const singleRepoOpts = repos.length === 1 ? { amend, paths: files } : {};
         /** @type {Array<{ name: string, root: string, outcome: import('./logic.mjs').CommitOutcome, statusText: string }>} */
         const results = [];
         for (const repo of repos) {
-          const outcome = await commitRepo(repo, message, bypassHooks);
+          const outcome = await commitRepo(repo, message, bypassHooks, singleRepoOpts);
           results.push({
             name: path.basename(repo),
             root: repo,
@@ -259,6 +269,66 @@ export async function startWebServer(options) {
           results,
           state: await getWorkspaceSnapshot(rowSources),
         });
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === '/api/repo-files') {
+        const repo = reqUrl.searchParams.get('repo') || '';
+        const includeUnchanged = reqUrl.searchParams.get('includeUnchanged') !== 'false';
+        json(res, 200, await readRepoFiles(repo, includeUnchanged));
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === '/api/working-diff') {
+        const repo = reqUrl.searchParams.get('repo') || '';
+        const filePath = reqUrl.searchParams.get('path') || '';
+        const untracked = reqUrl.searchParams.get('untracked') === 'true';
+        json(res, 200, await readWorkingDiff(repo, filePath, untracked));
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/stage') {
+        const body = await readJsonBody(req);
+        const outcome = await stageFiles(String(body.repo || ''), Array.isArray(body.paths) ? body.paths : [], Boolean(body.stage));
+        json(res, 200, { outcome, state: await getWorkspaceSnapshot(rowSources) });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/discard') {
+        const body = await readJsonBody(req);
+        const outcome = await discardFiles(
+          String(body.repo || ''),
+          Array.isArray(body.trackedPaths) ? body.trackedPaths : [],
+          Array.isArray(body.untrackedPaths) ? body.untrackedPaths : [],
+        );
+        json(res, 200, { outcome, state: await getWorkspaceSnapshot(rowSources) });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/pull') {
+        const body = await readJsonBody(req);
+        const repos = Array.isArray(body.repos) && body.repos.length ? body.repos : getRepos();
+        const results = await Promise.all(repos.map(async (/** @type {string} */ r) => ({
+          repo: path.basename(r),
+          root: r,
+          ...(await pullRepo(r)),
+        })));
+        json(res, 200, { results, state: await getWorkspaceSnapshot(rowSources) });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/checkout') {
+        const body = await readJsonBody(req);
+        const outcome = await checkoutBranch(String(body.repo || ''), String(body.branch || ''), Boolean(body.create));
+        json(res, 200, { outcome, state: await getWorkspaceSnapshot(rowSources) });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/stash') {
+        const body = await readJsonBody(req);
+        const action = body.action === 'pop' ? 'pop' : 'push';
+        const outcome = await stashOp(String(body.repo || ''), action, body.message);
+        json(res, 200, { outcome, state: await getWorkspaceSnapshot(rowSources) });
         return;
       }
 

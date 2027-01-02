@@ -200,4 +200,39 @@ fn git_integration_end_to_end() {
 
     let patch = git::build_patch(&repo_a_str, &[log.entries[0].hash.clone()]).unwrap();
     assert!(patch.contains("From "));
+
+    // Changed & unchanged files, working diff, selective commit, stash, discard, checkout
+    fs::write(repo_b.join("extra-untracked.txt"), "hello rust\n").unwrap();
+    fs::write(repo_b.join("README.md"), "modified in rust\n").unwrap();
+    let files = git::read_repo_files(&repo_b_str, true);
+    assert_eq!(files.changed.len(), 2);
+
+    let w_diff = git::read_working_diff(&repo_b_str, "extra-untracked.txt", true).unwrap();
+    assert!(w_diff.diff.contains("+hello rust"));
+
+    let sel = git::commit_repo_with_options(
+        &repo_b_str,
+        "feat: selective rust commit",
+        true,
+        false,
+        Some(&["extra-untracked.txt".to_string()]),
+    );
+    assert!(matches!(sel, CommitOutcome::Committed { .. }));
+    let after_sel = git::read_repo_files(&repo_b_str, true);
+    assert_eq!(after_sel.changed.len(), 1);
+    assert_eq!(after_sel.changed[0].path, "README.md");
+    assert!(after_sel.unchanged.iter().any(|p| p == "extra-untracked.txt"));
+
+    assert!(git::stash_op(&repo_b_str, "push", Some("wip")).ok);
+    assert_eq!(git::read_repo_files(&repo_b_str, false).stash_count, 1);
+    assert!(git::stash_op(&repo_b_str, "pop", None).ok);
+
+    assert!(git::discard_files(&repo_b_str, &["README.md".to_string()], &[]).ok);
+    assert_eq!(git::read_repo_files(&repo_b_str, false).changed.len(), 0);
+
+    assert!(git::checkout_branch(&repo_b_str, "feat/rust-branch", true).ok);
+    assert_eq!(
+        git::read_repo_files(&repo_b_str, false).current_branch.as_deref(),
+        Some("feat/rust-branch")
+    );
 }

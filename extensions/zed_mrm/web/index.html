@@ -35,6 +35,7 @@
         <button id="apply-all" type="button" class="secondary">Apply to All</button>
         <div class="spacer"></div>
         <button id="fetch-all" type="button" class="secondary">Fetch All</button>
+        <button id="pull-all" type="button" class="secondary">Pull All</button>
         <button id="refresh" type="button" class="secondary">Refresh</button>
       </div>
 
@@ -76,10 +77,92 @@
         </div>
       </footer>
       <p class="hint muted">
-        Commit stages every change (<code>git add --all</code>, untracked files included). Merge runs <code>git merge --autostash --no-edit</code>.
-        Push sends the current branch to its upstream (or creates it on <code>origin</code>), never forced.
+        Click any repository row below to inspect changed &amp; unchanged files, stage/unstage, switch branches, stash, pull, or commit inline. Double-click any changed file to open the Diff Viewer.
       </p>
       <div id="banner" class="banner" hidden></div>
+
+      <!-- REPOSITORY INSPECTOR & INLINE COMMIT -->
+      <section id="repo-inspector" class="inspector" hidden>
+        <div class="inspector-topbar">
+          <div class="inspector-title-group">
+            <strong id="insp-repo-name">Repository</strong>
+            <label for="insp-branch-select" class="muted small">Branch:</label>
+            <select id="insp-branch-select" class="small-select"></select>
+            <button id="insp-new-branch" type="button" class="secondary small-btn">+ New Branch</button>
+          </div>
+          <div class="inspector-actions">
+            <button id="insp-pull" type="button" class="secondary small-btn">Pull</button>
+            <button id="insp-stash-push" type="button" class="secondary small-btn">Stash</button>
+            <button id="insp-stash-pop" type="button" class="secondary small-btn">Pop Stash</button>
+          </div>
+        </div>
+
+        <div class="inspector-grid">
+          <!-- LEFT: CHANGED + UNCHANGED FILES -->
+          <div class="panel-box inspector-files-box">
+            <div class="panel-header files-header">
+              <div class="segmented" role="group" aria-label="File filter">
+                <button type="button" id="filter-changed" class="seg-btn active">Changed (0)</button>
+                <button type="button" id="filter-unchanged" class="seg-btn">Unchanged (0)</button>
+                <button type="button" id="filter-all" class="seg-btn">All (0)</button>
+              </div>
+              <input id="insp-file-search" type="search" class="compact-search" placeholder="Filter files…" />
+            </div>
+            <div id="insp-file-actions" class="file-toolbar">
+              <label class="checkbox-label small">
+                <input id="insp-check-all" type="checkbox" />
+                Select all changed
+              </label>
+              <div class="spacer"></div>
+              <button id="insp-stage" type="button" class="secondary small-btn" disabled>Stage</button>
+              <button id="insp-unstage" type="button" class="secondary small-btn" disabled>Unstage</button>
+              <button id="insp-discard" type="button" class="secondary small-btn danger-btn" disabled>Discard</button>
+            </div>
+            <ul id="insp-file-list" class="file-list insp-file-list" tabindex="0"></ul>
+          </div>
+
+          <!-- RIGHT: INLINE COMMIT + WORKING DIFF PREVIEW -->
+          <div class="inspector-right">
+            <div class="panel-box commit-box">
+              <div class="panel-header">
+                <span>Commit</span>
+                <div class="segmented" role="group" aria-label="Commit target">
+                  <button type="button" id="commit-target-repo" class="seg-btn active">Active Repo</button>
+                  <button type="button" id="commit-target-files" class="seg-btn" disabled>Checked Files (0)</button>
+                  <button type="button" id="commit-target-all" class="seg-btn">All Dirty Repos</button>
+                </div>
+              </div>
+              <div class="commit-box-body">
+                <textarea id="inline-commit-msg" rows="3" placeholder="Write commit message… (Cmd/Ctrl+Enter to commit)"></textarea>
+                <div class="commit-box-footer">
+                  <div class="hook-options">
+                    <label class="checkbox-label small">
+                      <input id="inline-bypass-hooks" type="checkbox" />
+                      Bypass hooks
+                    </label>
+                    <label class="checkbox-label small">
+                      <input id="inline-amend" type="checkbox" />
+                      Amend
+                    </label>
+                  </div>
+                  <div class="commit-box-btns">
+                    <button id="inline-commit-btn" type="button" class="secondary">Commit</button>
+                    <button id="inline-commit-push-btn" type="button" class="primary">Commit &amp; Push</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-box working-diff-box">
+              <div class="panel-header">
+                <span id="working-diff-title">Working diff preview</span>
+                <button id="working-open-modal" type="button" class="secondary small-btn" hidden>Open Diff Viewer</button>
+              </div>
+              <div id="working-diff-preview" class="detail-pre working-diff-pre">Select a changed file to preview its working diff, or double-click to open the Side-by-Side Diff Viewer.</div>
+            </div>
+          </div>
+        </div>
+      </section>
     </section>
 
     <!-- LOG TAB -->
@@ -170,6 +253,19 @@
       <div class="dialog-actions">
         <button type="button" id="confirm-cancel" class="secondary">Cancel</button>
         <button type="submit" id="confirm-ok" class="primary">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- PROMPT DIALOG (replaces window.prompt for WKWebView compatibility) -->
+  <dialog id="prompt-dialog">
+    <form method="dialog" id="prompt-form">
+      <h2 id="prompt-title">Input</h2>
+      <label id="prompt-label" for="prompt-input"></label>
+      <input id="prompt-input" type="text" required style="width:100%; margin: 8px 0 12px;" />
+      <div class="dialog-actions">
+        <button type="button" id="prompt-cancel" class="secondary">Cancel</button>
+        <button type="submit" id="prompt-ok" class="primary">OK</button>
       </div>
     </form>
   </dialog>

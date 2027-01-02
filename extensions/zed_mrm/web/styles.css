@@ -166,12 +166,14 @@ button.primary {
 }
 
 button.secondary:hover:not(:disabled),
-button:hover:not(:disabled) {
+button:not(.primary):not(.seg-btn):hover:not(:disabled) {
   background: var(--surface-hover);
 }
 
 button.primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: var(--accent);
+  color: var(--accent-fg);
+  filter: brightness(1.1);
 }
 
 button:disabled, input:disabled {
@@ -485,7 +487,13 @@ dialog.diff-dialog[open] {
   color: var(--muted);
 }
 
-.seg-btn.active {
+.seg-btn:hover:not(:disabled):not(.active) {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
+.seg-btn.active,
+.seg-btn.active:hover:not(:disabled) {
   background: var(--accent);
   color: var(--accent-fg);
 }
@@ -494,6 +502,171 @@ dialog.diff-dialog[open] {
   flex: 1;
   overflow: auto;
   background: var(--bg);
+}
+
+/* Merge & Sync Repository Inspector */
+.inspector {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inspector-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  flex-wrap: wrap;
+}
+
+.inspector-title-group,
+.inspector-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.small-select {
+  padding: 2px 6px;
+  font-size: 12px;
+  font-family: var(--mono);
+}
+
+.inspector-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.35fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .inspector-grid { grid-template-columns: 1fr; }
+}
+
+.inspector-files-box {
+  min-height: 330px;
+  max-height: 440px;
+}
+
+.files-header {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.compact-search {
+  min-width: 140px !important;
+  flex: 1;
+  padding: 2px 6px !important;
+  font-size: 12px !important;
+}
+
+.file-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 50%, var(--surface));
+}
+
+.insp-file-list {
+  flex: 1;
+  max-height: none;
+}
+
+.insp-file-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+}
+
+.file-status-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 24px;
+  text-align: center;
+  padding: 0 4px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+
+.file-status-tag.staged { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); }
+.file-status-tag.unstaged { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
+.file-status-tag.untracked { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.file-status-tag.conflicted { color: var(--error); border-color: var(--error); }
+.file-status-tag.clean { color: var(--muted); font-weight: 400; }
+
+.file-path-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.file-stage-pill {
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+
+.danger-btn:not(:disabled) {
+  color: var(--error);
+  border-color: color-mix(in srgb, var(--error) 40%, var(--border));
+}
+
+.inspector-right {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.commit-box-body {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.commit-box-body textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 62px;
+}
+
+.commit-box-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.commit-box-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.working-diff-box {
+  flex: 1;
+  min-height: 180px;
+  max-height: 250px;
+}
+
+.working-diff-pre {
+  flex: 1;
+  max-height: none;
+  color: var(--muted);
 }
 
 dialog {
