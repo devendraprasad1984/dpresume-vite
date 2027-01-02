@@ -1,13 +1,16 @@
 {
-  "name": "dev-mrm",
+  "name": "mrm_dev",
   "version": "0.1.0",
-  "description": "Multi-Repo Merge (Dev): generic multi-repo Git Web UI, Terminal UI, CLI, and MCP Context Server (with Zed integration).",
+  "description": "Multi-Repo Merge (mrm_dev): open-source multi-repo Git Web UI, Terminal UI, CLI, and MCP Context Server.",
   "license": "MIT",
   "type": "module",
   "private": false,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devendraprasad1984/mrm_dev.git"
+  },
   "bin": {
-    "dev-mrm": "./src/cli.mjs",
-    "zed-mrm": "./src/cli.mjs"
+    "mrm_dev": "./src/cli.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",

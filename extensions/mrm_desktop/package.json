@@ -1,7 +1,7 @@
 {
   "name": "mrm-desktop",
   "version": "0.1.0",
-  "description": "Multi-Repo Merge native cross-platform desktop app (Tauri v2 + pure Rust backend, sharing web UI with zed_mrm).",
+  "description": "Multi-Repo Merge native cross-platform desktop app (Tauri v2 + pure Rust backend, sharing web UI with mrm_dev).",
   "license": "MIT",
   "private": true,
   "scripts": {

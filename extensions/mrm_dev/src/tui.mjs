@@ -70,7 +70,7 @@ function colorForSeverity(severity) {
  */
 export async function startTui(options) {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    throw new Error('Interactive TUI requires a TTY terminal. Use `dev-mrm status` or `dev-mrm web` instead.');
+    throw new Error('Interactive TUI requires a TTY terminal. Use `mrm_dev status` or `mrm_dev web` instead.');
   }
 
   const roots = options.roots.map((r) => path.resolve(r));
@@ -171,7 +171,7 @@ export async function startTui(options) {
     const out = [ANSI.clear];
 
     out.push(
-      `${ANSI.bold}${ANSI.cyan}Multi-Repo Merge (Dev TUI)${ANSI.reset}  ${ANSI.dim}${roots.join(' · ')}${ANSI.reset}\n`,
+      `${ANSI.bold}${ANSI.cyan}Multi-Repo Merge (mrm_dev TUI)${ANSI.reset}  ${ANSI.dim}${roots.join(' · ')}${ANSI.reset}\n`,
     );
 
     if (mode === 'main') {

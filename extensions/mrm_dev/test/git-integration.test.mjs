@@ -37,7 +37,7 @@ function writeHook(repo, hookName, scriptBody) {
 }
 
 test('integration: multi-repo discovery, merge autostash, conflict + abort, hooks bypass commit & push, log & patch', async () => {
-  const tmp = makeTempDir('dev-mrm-it-');
+  const tmp = makeTempDir('mrm-dev-it-');
   const prevStateDir = process.env.MRM_STATE_DIR;
   process.env.MRM_STATE_DIR = path.join(tmp, 'state');
 
@@ -219,7 +219,7 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
     const mcpPath = path.resolve(new URL('../src/mcp-server.mjs', import.meta.url).pathname);
     const mcpOut = await new Promise((resolve, reject) => {
       const child = spawn('node', [mcpPath], {
-        env: { ...process.env, ZED_MRM_ROOTS: `${repoA}${path.delimiter}${repoB}` },
+        env: { ...process.env, MRM_ROOTS: `${repoA}${path.delimiter}${repoB}` },
         stdio: ['pipe', 'pipe', 'pipe'],
       });
       const responses = [];
@@ -242,7 +242,7 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
       child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'mrm_status', arguments: {} } }) + '\n');
     });
 
-    assert.equal(mcpOut[0].result.serverInfo.name, 'dev-mrm');
+    assert.equal(mcpOut[0].result.serverInfo.name, 'mrm_dev');
     assert.ok(mcpOut[1].result.tools.some((t) => t.name === 'mrm_merge'));
     const statusJson = JSON.parse(mcpOut[2].result.content[0].text);
     assert.equal(statusJson.repositories.length, 2);

@@ -26,19 +26,19 @@ import { startTui } from './tui.mjs';
 import { startWebServer } from './web-server.mjs';
 
 function printHelp() {
-  console.log(`dev-mrm — Multi-Repo Merge (Dev)
+  console.log(`mrm_dev — Multi-Repo Merge
 
 Usage:
-  dev-mrm web [--port <n>] [--no-open] [roots...]   Launch local Web UI (Merge + Log tabs)
-  dev-mrm tui [roots...]                            Launch interactive Terminal UI
-  dev-mrm mcp                                       Run stdio MCP Context Server
-  dev-mrm status [--source <branch>] [--json] [roots...]
-  dev-mrm fetch [roots...]
-  dev-mrm merge [--source <branch>] [--repo <name>] [--yes] [roots...]
-  dev-mrm abort [--repo <name>] [roots...]
-  dev-mrm commit -m <message> [--bypass-hooks] [--repo <name>] [roots...]
-  dev-mrm push [--bypass-hooks] [--repo <name>] [--yes] [roots...]
-  dev-mrm log <repo> [--scope ALL|CURRENT|LOCAL|REMOTE] [--query <q>] [--limit <n>]
+  mrm_dev web [--port <n>] [--no-open] [roots...]   Launch local Web UI (Merge + Log tabs)
+  mrm_dev tui [roots...]                            Launch interactive Terminal UI
+  mrm_dev mcp                                       Run stdio MCP Context Server
+  mrm_dev status [--source <branch>] [--json] [roots...]
+  mrm_dev fetch [roots...]
+  mrm_dev merge [--source <branch>] [--repo <name>] [--yes] [roots...]
+  mrm_dev abort [--repo <name>] [roots...]
+  mrm_dev commit -m <message> [--bypass-hooks] [--repo <name>] [roots...]
+  mrm_dev push [--bypass-hooks] [--repo <name>] [--yes] [roots...]
+  mrm_dev log <repo> [--scope ALL|CURRENT|LOCAL|REMOTE] [--query <q>] [--limit <n>]
 `);
 }
 

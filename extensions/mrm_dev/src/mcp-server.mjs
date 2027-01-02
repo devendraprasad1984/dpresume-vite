@@ -28,7 +28,7 @@ import {
 } from './git.mjs';
 import { loadPrefs, savePrefs } from './state.mjs';
 
-const SERVER_INFO = { name: 'dev-mrm', version: '0.1.0' };
+const SERVER_INFO = { name: 'mrm_dev', version: '0.1.0' };
 const PROTOCOL_VERSION = '2024-11-05';
 
 /**

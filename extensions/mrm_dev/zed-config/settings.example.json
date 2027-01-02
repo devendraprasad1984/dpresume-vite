@@ -1,10 +1,10 @@
 {
   "context_servers": {
     "multi-repo-merge": {
-      "command": "zed-mrm",
+      "command": "mrm_dev",
       "args": ["mcp"],
       "env": {
-        "ZED_MRM_DEFAULT_SOURCE": "origin/develop"
+        "MRM_DEFAULT_SOURCE": "origin/develop"
       }
     }
   }

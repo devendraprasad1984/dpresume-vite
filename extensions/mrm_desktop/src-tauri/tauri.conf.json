@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "dev.dpras.multirepomerge",
   "build": {
-    "frontendDist": "../../zed_mrm/web"
+    "frontendDist": "../../mrm_dev/web"
   },
   "app": {
     "withGlobalTauri": true,

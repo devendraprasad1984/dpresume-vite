@@ -4,6 +4,6 @@ version = "0.1.0"
 schema_version = 1
 authors = ["dpras01"]
 description = "Multi-repo Git merge, commit, push, fetch, and log tools for Zed (MCP Context Server + companion Web UI & Terminal UI)."
-repository = "https://github.com/devendraprasad1984/dpresume-vite"
+repository = "https://github.com/devendraprasad1984/mrm_dev"
 
 [context_servers.multi-repo-merge]

@@ -28,17 +28,20 @@ const RECENT_KEY = '__recent_workspaces__';
  */
 export function stateFilePath() {
   const custom = process.env.MRM_STATE_DIR || process.env.ZED_MRM_STATE_DIR;
-  const base = custom || path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'dev_mrm');
+  const base = custom || path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'mrm_dev');
   return path.join(base, 'state.json');
 }
 
 /**
- * @returns {string | null}
+ * @returns {string[]}
  */
-function legacyStateFilePath() {
-  if (process.env.MRM_STATE_DIR || process.env.ZED_MRM_STATE_DIR) return null;
-  const base = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'zed_mrm');
-  return path.join(base, 'state.json');
+function legacyStateFilePaths() {
+  if (process.env.MRM_STATE_DIR || process.env.ZED_MRM_STATE_DIR) return [];
+  const cfg = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  return [
+    path.join(cfg, 'dev_mrm', 'state.json'),
+    path.join(cfg, 'zed_mrm', 'state.json'),
+  ];
 }
 
 /**
@@ -46,8 +49,7 @@ function legacyStateFilePath() {
  */
 function readAll() {
   const file = stateFilePath();
-  const legacy = legacyStateFilePath();
-  const target = fs.existsSync(file) ? file : legacy && fs.existsSync(legacy) ? legacy : null;
+  const target = [file, ...legacyStateFilePaths()].find((p) => fs.existsSync(p));
   if (!target) return {};
   try {
     const parsed = JSON.parse(fs.readFileSync(target, 'utf8'));

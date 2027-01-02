@@ -57,42 +57,51 @@ pub fn state_dir() -> PathBuf {
     #[cfg(windows)]
     {
         if let Ok(appdata) = std::env::var("APPDATA") {
-            return PathBuf::from(appdata).join("dev_mrm");
+            return PathBuf::from(appdata).join("mrm_dev");
         }
     }
     if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
         if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("dev_mrm");
+            return PathBuf::from(xdg).join("mrm_dev");
         }
     }
     let home = std::env::var("HOME")
         .or_else(|_| std::env::var("USERPROFILE"))
         .unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home).join(".config").join("dev_mrm")
+    PathBuf::from(home).join(".config").join("mrm_dev")
 }
 
 pub fn state_file_path() -> PathBuf {
     state_dir().join("state.json")
 }
 
-fn legacy_state_file_path() -> Option<PathBuf> {
+fn legacy_state_file_paths() -> Vec<PathBuf> {
     if std::env::var("MRM_STATE_DIR").is_ok() || std::env::var("ZED_MRM_STATE_DIR").is_ok() {
-        return None;
+        return Vec::new();
     }
     #[cfg(windows)]
     if let Ok(appdata) = std::env::var("APPDATA") {
-        return Some(PathBuf::from(appdata).join("zed_mrm").join("state.json"));
+        return vec![
+            PathBuf::from(&appdata).join("dev_mrm").join("state.json"),
+            PathBuf::from(appdata).join("zed_mrm").join("state.json"),
+        ];
     }
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .ok()?;
-    Some(PathBuf::from(home).join(".config").join("zed_mrm").join("state.json"))
+    let Ok(home) = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")) else {
+        return Vec::new();
+    };
+    let cfg = PathBuf::from(home).join(".config");
+    vec![
+        cfg.join("dev_mrm").join("state.json"),
+        cfg.join("zed_mrm").join("state.json"),
+    ]
 }
 
 fn read_raw() -> BTreeMap<String, serde_json::Value> {
     let path = state_file_path();
     let text = fs::read_to_string(&path).ok().or_else(|| {
-        legacy_state_file_path().and_then(|legacy| fs::read_to_string(legacy).ok())
+        legacy_state_file_paths()
+            .into_iter()
+            .find_map(|legacy| fs::read_to_string(legacy).ok())
     });
     let Some(text) = text else {
         return BTreeMap::new();

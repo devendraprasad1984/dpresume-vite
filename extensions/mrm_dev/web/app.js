@@ -7,7 +7,7 @@
 
   /**
    * Routes API requests to native Tauri Rust commands when running inside mrm_desktop,
-   * or to the local Node.js HTTP server when running via `dev-mrm web`.
+   * or to the local Node.js HTTP server when running via `mrm_dev web`.
    * @param {string} url
    * @param {RequestInit} [init]
    */
