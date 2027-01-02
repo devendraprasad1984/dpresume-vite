@@ -49,7 +49,7 @@ struct StateFile {
 const RECENT_KEY: &str = "__recent_workspaces__";
 
 pub fn state_dir() -> PathBuf {
-    if let Ok(custom) = std::env::var("ZED_MRM_STATE_DIR") {
+    if let Ok(custom) = std::env::var("MRM_STATE_DIR").or_else(|_| std::env::var("ZED_MRM_STATE_DIR")) {
         if !custom.trim().is_empty() {
             return PathBuf::from(custom);
         }
@@ -57,27 +57,44 @@ pub fn state_dir() -> PathBuf {
     #[cfg(windows)]
     {
         if let Ok(appdata) = std::env::var("APPDATA") {
-            return PathBuf::from(appdata).join("zed_mrm");
+            return PathBuf::from(appdata).join("dev_mrm");
         }
     }
     if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
         if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("zed_mrm");
+            return PathBuf::from(xdg).join("dev_mrm");
         }
     }
     let home = std::env::var("HOME")
         .or_else(|_| std::env::var("USERPROFILE"))
         .unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home).join(".config").join("zed_mrm")
+    PathBuf::from(home).join(".config").join("dev_mrm")
 }
 
 pub fn state_file_path() -> PathBuf {
     state_dir().join("state.json")
 }
 
+fn legacy_state_file_path() -> Option<PathBuf> {
+    if std::env::var("MRM_STATE_DIR").is_ok() || std::env::var("ZED_MRM_STATE_DIR").is_ok() {
+        return None;
+    }
+    #[cfg(windows)]
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        return Some(PathBuf::from(appdata).join("zed_mrm").join("state.json"));
+    }
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .ok()?;
+    Some(PathBuf::from(home).join(".config").join("zed_mrm").join("state.json"))
+}
+
 fn read_raw() -> BTreeMap<String, serde_json::Value> {
     let path = state_file_path();
-    let Ok(text) = fs::read_to_string(path) else {
+    let text = fs::read_to_string(&path).ok().or_else(|| {
+        legacy_state_file_path().and_then(|legacy| fs::read_to_string(legacy).ok())
+    });
+    let Some(text) = text else {
         return BTreeMap::new();
     };
     serde_json::from_str::<StateFile>(&text)
@@ -167,12 +184,32 @@ pub fn record_recent_workspace(roots: &[String]) -> Vec<Vec<String>> {
         .get(RECENT_KEY)
         .and_then(|v| serde_json::from_value::<Vec<Vec<String>>>(v.clone()).ok())
         .unwrap_or_default();
-    list.retain(|entry| entry != roots);
-    list.insert(0, roots.to_vec());
-    list.truncate(12);
+    for folder in roots {
+        let single = vec![folder.clone()];
+        list.retain(|entry| entry != &single);
+        list.insert(0, single);
+    }
+    if roots.len() > 1 {
+        list.retain(|entry| entry != roots);
+        list.insert(0, roots.to_vec());
+    }
+    list.truncate(20);
     if let Ok(val) = serde_json::to_value(&list) {
         map.insert(RECENT_KEY.to_string(), val);
         write_raw(&map);
     }
     list
+}
+
+pub fn all_known_folders() -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for group in load_recent_workspaces() {
+        for folder in group {
+            if std::path::Path::new(&folder).exists() && seen.insert(folder.clone()) {
+                out.push(folder);
+            }
+        }
+    }
+    out
 }

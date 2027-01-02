@@ -26,19 +26,19 @@ import { startTui } from './tui.mjs';
 import { startWebServer } from './web-server.mjs';
 
 function printHelp() {
-  console.log(`zed-mrm — Multi-Repo Merge for Zed
+  console.log(`dev-mrm — Multi-Repo Merge (Dev)
 
 Usage:
-  zed-mrm web [--port <n>] [--no-open] [roots...]   Launch local Web UI (Merge + Log tabs)
-  zed-mrm tui [roots...]                            Launch interactive Terminal UI (great in Zed terminal)
-  zed-mrm mcp                                       Run stdio MCP Context Server
-  zed-mrm status [--source <branch>] [--json] [roots...]
-  zed-mrm fetch [roots...]
-  zed-mrm merge [--source <branch>] [--repo <name>] [--yes] [roots...]
-  zed-mrm abort [--repo <name>] [roots...]
-  zed-mrm commit -m <message> [--bypass-hooks] [--repo <name>] [roots...]
-  zed-mrm push [--bypass-hooks] [--repo <name>] [--yes] [roots...]
-  zed-mrm log <repo> [--scope ALL|CURRENT|LOCAL|REMOTE] [--query <q>] [--limit <n>]
+  dev-mrm web [--port <n>] [--no-open] [roots...]   Launch local Web UI (Merge + Log tabs)
+  dev-mrm tui [roots...]                            Launch interactive Terminal UI
+  dev-mrm mcp                                       Run stdio MCP Context Server
+  dev-mrm status [--source <branch>] [--json] [roots...]
+  dev-mrm fetch [roots...]
+  dev-mrm merge [--source <branch>] [--repo <name>] [--yes] [roots...]
+  dev-mrm abort [--repo <name>] [roots...]
+  dev-mrm commit -m <message> [--bypass-hooks] [--repo <name>] [roots...]
+  dev-mrm push [--bypass-hooks] [--repo <name>] [--yes] [roots...]
+  dev-mrm log <repo> [--scope ALL|CURRENT|LOCAL|REMOTE] [--query <q>] [--limit <n>]
 `);
 }
 

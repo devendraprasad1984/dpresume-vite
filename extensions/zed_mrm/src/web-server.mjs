@@ -36,7 +36,7 @@ import {
   stageFiles,
   stashOp,
 } from './git.mjs';
-import { loadPrefs, savePrefs } from './state.mjs';
+import { loadPrefs, loadRecentWorkspaces, recordRecentWorkspace, savePrefs } from './state.mjs';
 
 const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
@@ -100,6 +100,7 @@ export function openInBrowser(url) {
  */
 export async function startWebServer(options) {
   let roots = options.roots.map((r) => path.resolve(r));
+  recordRecentWorkspace(roots);
   const sessionToken = crypto.randomBytes(18).toString('hex');
 
   const getWorkspaceKey = () => roots.join(path.delimiter);
@@ -119,6 +120,7 @@ export async function startWebServer(options) {
     const allSources = [...new Set(inspections.flatMap((r) => r.sources))];
     return {
       roots,
+      recentRoots: loadRecentWorkspaces(),
       preferredSource: prefs.source,
       bypassHooks: prefs.bypassHooks,
       bypassPushHooks: prefs.bypassPushHooks,
@@ -139,7 +141,7 @@ export async function startWebServer(options) {
 
       if (req.method === 'GET' && pathname === '/') {
         const html = fs.readFileSync(path.join(WEB_DIR, 'index.html'), 'utf8')
-          .replace('__ZED_MRM_TOKEN__', sessionToken);
+          .replace('__MRM_TOKEN__', sessionToken);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(html);
         return;
@@ -154,7 +156,7 @@ export async function startWebServer(options) {
       }
 
       if (pathname.startsWith('/api/')) {
-        if (req.headers['x-zed-mrm-token'] !== sessionToken) {
+        if (req.headers['x-mrm-token'] !== sessionToken) {
           json(res, 403, { error: 'Invalid session token' });
           return;
         }
@@ -168,7 +170,15 @@ export async function startWebServer(options) {
       if (req.method === 'POST' && pathname === '/api/roots') {
         const body = await readJsonBody(req);
         if (Array.isArray(body.roots) && body.roots.length > 0) {
-          roots = body.roots.map((/** @type {string} */ r) => path.resolve(String(r)));
+          const cleaned = body.roots.map((/** @type {string} */ r) => path.resolve(String(r)));
+          recordRecentWorkspace(cleaned);
+          if (body.append) {
+            for (const f of cleaned) {
+              if (!roots.includes(f)) roots.push(f);
+            }
+          } else {
+            roots = cleaned;
+          }
         }
         json(res, 200, await getWorkspaceSnapshot(rowSources));
         return;

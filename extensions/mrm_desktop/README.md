@@ -6,11 +6,11 @@ Native cross-platform desktop application for **Multi-Repo Merge**, built with *
 
 - **Pure Rust Backend (`src-tauri/src/`):**
   - `logic.rs` — Pure merge/commit/push/log/patch rules & parsers
-  - `git.rs` — Native `std::process::Command` Git execution, parallel `std::thread::scope` repo inspection & fetching, `--autostash` merging, hook-bypass commits/pushes, commit log, file diffs, `git difftool`, and patch export
-  - `state.rs` — Cross-platform per-workspace preferences & recent workspaces (`~/.config/zed_mrm/state.json` on macOS/Linux, `%APPDATA%\zed_mrm\state.json` on Windows)
+  - `git.rs` — Native `std::process::Command` Git execution, parallel `std::thread::scope` repo inspection & fetching, `--autostash` merging, hook-bypass commits/pushes, branch checkout, pull, stash, staging/discard, commit log, file diffs, `git difftool`, and patch export
+  - `state.rs` — Cross-platform per-workspace preferences & recent folders (`~/.config/dev_mrm/state.json` on macOS/Linux, `%APPDATA%\dev_mrm\state.json` on Windows, migrating from `zed_mrm` automatically); defaults to **All Folders** on launch
   - `lib.rs` — Tauri v2 async commands + native OS folder/save dialogs (`tauri-plugin-dialog`)
 - **Shared Frontend (`../zed_mrm/web/`):**
-  - `index.html`, `styles.css`, `app.js` run seamlessly in both **Tauri Desktop** (`window.__TAURI__.core.invoke`) and **`zed-mrm web`** (`fetch('/api/...')`) with zero duplicated UI code.
+  - Branded **Multi-Repo Merge — Dev** (`index.html`, `styles.css`, `app.js`), running seamlessly in both **Tauri Desktop** (`window.__TAURI__.core.invoke`) and **`dev-mrm web`** (`fetch('/api/...')`) with zero duplicated UI code.
 
 ---
 

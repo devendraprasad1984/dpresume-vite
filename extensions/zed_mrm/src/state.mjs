@@ -21,22 +21,36 @@ const DEFAULT_PREFS = /** @type {WorkspacePrefs} */ ({
   logScope: 'ALL',
 });
 
+const RECENT_KEY = '__recent_workspaces__';
+
 /**
  * @returns {string}
  */
 export function stateFilePath() {
-  const base = process.env.ZED_MRM_STATE_DIR || path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'zed_mrm');
+  const custom = process.env.MRM_STATE_DIR || process.env.ZED_MRM_STATE_DIR;
+  const base = custom || path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'dev_mrm');
   return path.join(base, 'state.json');
 }
 
 /**
- * @returns {Record<string, WorkspacePrefs>}
+ * @returns {string | null}
+ */
+function legacyStateFilePath() {
+  if (process.env.MRM_STATE_DIR || process.env.ZED_MRM_STATE_DIR) return null;
+  const base = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'zed_mrm');
+  return path.join(base, 'state.json');
+}
+
+/**
+ * @returns {Record<string, any>}
  */
 function readAll() {
   const file = stateFilePath();
+  const legacy = legacyStateFilePath();
+  const target = fs.existsSync(file) ? file : legacy && fs.existsSync(legacy) ? legacy : null;
+  if (!target) return {};
   try {
-    if (!fs.existsSync(file)) return {};
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
     return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
     return {};
@@ -73,4 +87,39 @@ export function savePrefs(workspaceKey, patch) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify(all, null, 2)}\n`, 'utf8');
   return next;
+}
+
+/**
+ * @returns {string[][]}
+ */
+export function loadRecentWorkspaces() {
+  const all = readAll();
+  const raw = all[RECENT_KEY];
+  return Array.isArray(raw) ? raw : [];
+}
+
+/**
+ * @param {string[]} roots
+ * @returns {string[][]}
+ */
+export function recordRecentWorkspace(roots) {
+  if (!roots.length) return loadRecentWorkspaces();
+  const file = stateFilePath();
+  const all = readAll();
+  /** @type {string[][]} */
+  let list = Array.isArray(all[RECENT_KEY]) ? all[RECENT_KEY] : [];
+  for (const folder of roots) {
+    list = list.filter((entry) => !(entry.length === 1 && entry[0] === folder));
+    list.unshift([folder]);
+  }
+  if (roots.length > 1) {
+    const key = roots.join('\0');
+    list = list.filter((entry) => entry.join('\0') !== key);
+    list.unshift([...roots]);
+  }
+  list = list.slice(0, 20);
+  all[RECENT_KEY] = list;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(all, null, 2)}\n`, 'utf8');
+  return list;
 }

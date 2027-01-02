@@ -691,20 +691,23 @@ pub fn build_patch(repo_root: &str, hashes: &[String]) -> Result<String, String>
 }
 
 pub fn default_workspace_roots() -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut combined = Vec::new();
+
     if let Ok(cwd) = std::env::current_dir() {
         let s = cwd.to_string_lossy().into_owned();
-        if s != "/" && !discover_repos(std::slice::from_ref(&s), 4).is_empty() {
-            return vec![s];
+        if s != "/" && !discover_repos(std::slice::from_ref(&s), 4).is_empty() && seen.insert(s.clone()) {
+            combined.push(s);
         }
     }
-    let recent = crate::state::load_recent_workspaces();
-    if let Some(first) = recent.into_iter().next() {
-        let existing: Vec<String> = first.into_iter().filter(|p| Path::new(p).exists()).collect();
-        if !existing.is_empty() {
-            return existing;
+
+    for folder in crate::state::all_known_folders() {
+        if seen.insert(folder.clone()) {
+            combined.push(folder);
         }
     }
-    Vec::new()
+
+    combined
 }
 
 // ---------------------------------------------------------------------------

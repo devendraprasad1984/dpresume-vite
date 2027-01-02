@@ -235,4 +235,14 @@ fn git_integration_end_to_end() {
         git::read_repo_files(&repo_b_str, false).current_branch.as_deref(),
         Some("feat/rust-branch")
     );
+
+    // Recent workspaces union test (isolated via MRM_STATE_DIR)
+    let state_dir = tmp.0.join("mrm-state");
+    std::env::set_var("MRM_STATE_DIR", &state_dir);
+    mrm_desktop_lib::state::record_recent_workspace(&[repo_a_str.clone()]);
+    mrm_desktop_lib::state::record_recent_workspace(&[repo_b_str.clone()]);
+    let all_folders = mrm_desktop_lib::state::all_known_folders();
+    assert!(all_folders.contains(&repo_a_str));
+    assert!(all_folders.contains(&repo_b_str));
+    std::env::remove_var("MRM_STATE_DIR");
 }

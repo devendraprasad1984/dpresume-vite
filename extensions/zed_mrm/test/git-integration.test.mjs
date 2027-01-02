@@ -37,9 +37,9 @@ function writeHook(repo, hookName, scriptBody) {
 }
 
 test('integration: multi-repo discovery, merge autostash, conflict + abort, hooks bypass commit & push, log & patch', async () => {
-  const tmp = makeTempDir('zed-mrm-it-');
-  const prevStateDir = process.env.ZED_MRM_STATE_DIR;
-  process.env.ZED_MRM_STATE_DIR = path.join(tmp, 'state');
+  const tmp = makeTempDir('dev-mrm-it-');
+  const prevStateDir = process.env.MRM_STATE_DIR;
+  process.env.MRM_STATE_DIR = path.join(tmp, 'state');
 
   try {
     const workspace = path.join(tmp, 'workspace');
@@ -139,14 +139,14 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
       const htmlRes = await fetch(url);
       assert.equal(htmlRes.status, 200);
       const html = await htmlRes.text();
-      const tokenMatch = html.match(/name="zed-mrm-token" content="([^"]+)"/);
+      const tokenMatch = html.match(/name="mrm-token" content="([^"]+)"/);
       assert.ok(tokenMatch);
       const token = tokenMatch[1];
 
       const unauth = await fetch(`${url}api/state`);
       assert.equal(unauth.status, 403);
 
-      const auth = await fetch(`${url}api/state`, { headers: { 'X-Zed-Mrm-Token': token } });
+      const auth = await fetch(`${url}api/state`, { headers: { 'X-Mrm-Token': token } });
       assert.equal(auth.status, 200);
       const payload = await auth.json();
       assert.equal(payload.repositories.length, 2);
@@ -155,7 +155,7 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
       const rootCommit = logData.entries[logData.entries.length - 1];
       const rootDetailRes = await fetch(
         `${url}api/commit-detail?repo=${encodeURIComponent(repoA)}&hash=${encodeURIComponent(rootCommit.hash)}`,
-        { headers: { 'X-Zed-Mrm-Token': token } },
+        { headers: { 'X-Mrm-Token': token } },
       );
       assert.equal(rootDetailRes.status, 200);
       const rootDetail = await rootDetailRes.json();
@@ -164,7 +164,7 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
       const f0 = rootDetail.files[0];
       const diffRes = await fetch(
         `${url}api/file-diff?repo=${encodeURIComponent(repoA)}&parent=${encodeURIComponent(rootDetail.parent)}&hash=${encodeURIComponent(rootCommit.hash)}&path=${encodeURIComponent(f0.path)}&oldPath=${encodeURIComponent(f0.oldPath)}&status=${encodeURIComponent(f0.status)}`,
-        { headers: { 'X-Zed-Mrm-Token': token } },
+        { headers: { 'X-Mrm-Token': token } },
       );
       assert.equal(diffRes.status, 200);
       const diffPayload = await diffRes.json();
@@ -177,7 +177,7 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
       fs.writeFileSync(path.join(repoB, 'extra-untracked.txt'), 'hello world\n');
       fs.writeFileSync(path.join(repoB, 'README.md'), 'modified readme\n');
       const filesRes = await fetch(`${url}api/repo-files?repo=${encodeURIComponent(repoB)}&includeUnchanged=true`, {
-        headers: { 'X-Zed-Mrm-Token': token },
+        headers: { 'X-Mrm-Token': token },
       });
       assert.equal(filesRes.status, 200);
       const filesJson = await filesRes.json();
@@ -186,7 +186,7 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
 
       const wDiffRes = await fetch(
         `${url}api/working-diff?repo=${encodeURIComponent(repoB)}&path=${encodeURIComponent('extra-untracked.txt')}&untracked=true`,
-        { headers: { 'X-Zed-Mrm-Token': token } },
+        { headers: { 'X-Mrm-Token': token } },
       );
       const wDiff = await wDiffRes.json();
       assert.match(wDiff.diff, /\+hello world/);
@@ -242,13 +242,13 @@ test('integration: multi-repo discovery, merge autostash, conflict + abort, hook
       child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'mrm_status', arguments: {} } }) + '\n');
     });
 
-    assert.equal(mcpOut[0].result.serverInfo.name, 'zed-mrm');
+    assert.equal(mcpOut[0].result.serverInfo.name, 'dev-mrm');
     assert.ok(mcpOut[1].result.tools.some((t) => t.name === 'mrm_merge'));
     const statusJson = JSON.parse(mcpOut[2].result.content[0].text);
     assert.equal(statusJson.repositories.length, 2);
   } finally {
-    if (prevStateDir === undefined) delete process.env.ZED_MRM_STATE_DIR;
-    else process.env.ZED_MRM_STATE_DIR = prevStateDir;
+    if (prevStateDir === undefined) delete process.env.MRM_STATE_DIR;
+    else process.env.MRM_STATE_DIR = prevStateDir;
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });

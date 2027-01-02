@@ -28,17 +28,18 @@ import {
 } from './git.mjs';
 import { loadPrefs, savePrefs } from './state.mjs';
 
-const SERVER_INFO = { name: 'zed-mrm', version: '0.1.0' };
+const SERVER_INFO = { name: 'dev-mrm', version: '0.1.0' };
 const PROTOCOL_VERSION = '2024-11-05';
 
 /**
- * Resolves workspace roots from explicit args, ZED_MRM_ROOTS env, or process.cwd().
+ * Resolves workspace roots from explicit args, MRM_ROOTS/ZED_MRM_ROOTS env, or process.cwd().
  * @param {string[] | undefined} argRoots
  * @returns {{ roots: string[], workspaceKey: string }}
  */
 function resolveWorkspace(argRoots) {
-  const envRoots = process.env.ZED_MRM_ROOTS
-    ? process.env.ZED_MRM_ROOTS.split(path.delimiter).map((s) => s.trim()).filter(Boolean)
+  const rawEnv = process.env.MRM_ROOTS || process.env.ZED_MRM_ROOTS || '';
+  const envRoots = rawEnv
+    ? rawEnv.split(path.delimiter).map((s) => s.trim()).filter(Boolean)
     : [];
   const raw = argRoots && argRoots.length > 0 ? argRoots : envRoots.length > 0 ? envRoots : [process.cwd()];
   const roots = raw.map((r) => path.resolve(r));
@@ -165,7 +166,7 @@ async function handleToolCall(name, args) {
       const prefs = loadPrefs(workspaceKey);
       const source = typeof args.source === 'string' && args.source.trim()
         ? args.source.trim()
-        : process.env.ZED_MRM_DEFAULT_SOURCE || prefs.source || DEFAULT_SOURCE;
+        : process.env.MRM_DEFAULT_SOURCE || process.env.ZED_MRM_DEFAULT_SOURCE || prefs.source || DEFAULT_SOURCE;
       if (typeof args.source === 'string' && args.source.trim()) {
         savePrefs(workspaceKey, { source });
       }

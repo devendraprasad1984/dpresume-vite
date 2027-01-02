@@ -1,6 +1,6 @@
-# Multi-Repo Merge for Zed (`zed_mrm`)
+# Multi-Repo Merge (`dev-mrm` / Zed Adapter)
 
-Manage multiple Git repositories in one place from **Zed** — companion to [`ij_mrm`](../ij_mrm) (IntelliJ) and [`vs_mrm`](../vs_mrm) (VS Code).
+Generic, reusable open-source multi-repo Git workbench (**Web UI**, **Terminal UI**, **CLI**, **MCP Context Server**, and **Zed Extension** host adapter) — companion to [`ij_mrm`](../ij_mrm), [`vs_mrm`](../vs_mrm), and [`mrm_desktop`](../mrm_desktop).
 
 ## Architecture & Where the UI Lives
 
@@ -25,7 +25,7 @@ To bring the full multi-repo workflow to Zed, `zed_mrm` pairs three interfaces p
 ## Prerequisites
 
 - **Git** (`git` on `PATH`)
-- **Node.js >= 20** (`node` on `PATH` — zero external npm dependencies required)
+- **Node.js >= 20** (`node` on `PATH` — zero external npm dependencies required; `npm link` exposes both `dev-mrm` and `zed-mrm`)
 - **Rust via `rustup`** *(required by Zed to compile the extension to WebAssembly)*:
   - Zed specifically looks for a **`rustup`** toolchain so it can compile to `wasm32-wasip2`. (If you installed Rust via Homebrew/Nix instead of `rustup`, install `rustup` or ensure `wasm32-wasip2` is installed in that toolchain.)
 

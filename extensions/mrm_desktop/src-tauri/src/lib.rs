@@ -96,7 +96,11 @@ impl RuntimeState {
 }
 
 #[tauri::command]
-async fn set_roots(roots: Vec<String>, state_handle: State<'_, SharedState>) -> Result<WorkspaceSnapshot, String> {
+async fn set_roots(
+    roots: Vec<String>,
+    append: Option<bool>,
+    state_handle: State<'_, SharedState>,
+) -> Result<WorkspaceSnapshot, String> {
     let shared = Arc::clone(&state_handle);
     run_blocking(move || {
         let cleaned: Vec<String> = roots
@@ -107,8 +111,16 @@ async fn set_roots(roots: Vec<String>, state_handle: State<'_, SharedState>) -> 
         let snap_input = {
             let mut rt = shared.lock().expect("runtime state lock");
             if !cleaned.is_empty() {
-                rt.roots = cleaned.clone();
                 state::record_recent_workspace(&cleaned);
+                if append.unwrap_or(false) {
+                    for folder in cleaned {
+                        if !rt.roots.contains(&folder) {
+                            rt.roots.push(folder);
+                        }
+                    }
+                } else {
+                    rt.roots = cleaned;
+                }
             }
             rt.clone_snapshot_input()
         };

@@ -3,11 +3,11 @@
 
 (function () {
   const isTauri = Boolean(window.__TAURI__?.core?.invoke);
-  const token = document.querySelector('meta[name="zed-mrm-token"]')?.getAttribute('content') || '';
+  const token = document.querySelector('meta[name="mrm-token"]')?.getAttribute('content') || '';
 
   /**
    * Routes API requests to native Tauri Rust commands when running inside mrm_desktop,
-   * or to the local Node.js HTTP server when running via `zed-mrm web`.
+   * or to the local Node.js HTTP server when running via `dev-mrm web`.
    * @param {string} url
    * @param {RequestInit} [init]
    */
@@ -19,7 +19,7 @@
       const p = parsed.pathname;
 
       if (p === '/api/state') return invoke('get_state');
-      if (p === '/api/roots') return invoke('set_roots', { roots: body.roots || [] });
+      if (p === '/api/roots') return invoke('set_roots', { roots: body.roots || [], append: Boolean(body.append) });
       if (p === '/api/prefs') return invoke('set_prefs', { patch: body });
       if (p === '/api/row-source') return invoke('set_row_source', { repo: body.repo, source: body.source });
       if (p === '/api/fetch') return invoke('fetch_repos', { repos: body.repos || null });
@@ -111,7 +111,7 @@
       ...init,
       headers: {
         'Content-Type': 'application/json',
-        'X-Zed-Mrm-Token': token,
+        'X-Mrm-Token': token,
         ...(init.headers || {}),
       },
     });
@@ -310,26 +310,50 @@
     );
   }
 
+  /** @type {string[]} */
+  let cachedAllFolders = [];
+
   function renderState(next) {
     state = next;
     workspaceRootsEl.textContent = state.roots?.length ? state.roots.join('  •  ') : 'No folder selected';
-    if (isTauri) {
-      openFolderBtn.hidden = false;
-      const recents = state.recentRoots || [];
-      recentWorkspacesEl.hidden = recents.length === 0;
-      if (recents.length > 0) {
-        recentWorkspacesEl.replaceChildren(
-          ...recents.map((list, idx) => {
-            const opt = document.createElement('option');
-            opt.value = String(idx);
-            opt.textContent = list.map((p) => p.split(/[\\/]/).pop() || p).join(', ');
-            opt.title = list.join(' • ');
-            return opt;
-          }),
-        );
-        const currentKey = (state.roots || []).join('\0');
-        const matchIdx = recents.findIndex((list) => list.join('\0') === currentKey);
-        if (matchIdx >= 0) recentWorkspacesEl.value = String(matchIdx);
+    if (isTauri) openFolderBtn.hidden = false;
+
+    const allFolderSet = new Set();
+    for (const group of state.recentRoots || []) {
+      for (const f of group) allFolderSet.add(f);
+    }
+    for (const f of state.roots || []) allFolderSet.add(f);
+    cachedAllFolders = [...allFolderSet];
+
+    recentWorkspacesEl.hidden = cachedAllFolders.length === 0;
+    if (cachedAllFolders.length > 0) {
+      const options = [];
+      const allOpt = document.createElement('option');
+      allOpt.value = '__all__';
+      allOpt.textContent = cachedAllFolders.length > 1
+        ? `All Folders (${cachedAllFolders.length})`
+        : `All Folders (${cachedAllFolders[0].split(/[\\/]/).pop() || cachedAllFolders[0]})`;
+      allOpt.title = cachedAllFolders.join(' • ');
+      options.push(allOpt);
+
+      if (cachedAllFolders.length > 1) {
+        for (const folder of cachedAllFolders) {
+          const opt = document.createElement('option');
+          opt.value = folder;
+          opt.textContent = folder.split(/[\\/]/).pop() || folder;
+          opt.title = folder;
+          options.push(opt);
+        }
+      }
+
+      recentWorkspacesEl.replaceChildren(...options);
+
+      const activeRoots = state.roots || [];
+      const isAllActive = cachedAllFolders.every((f) => activeRoots.includes(f));
+      if (isAllActive) {
+        recentWorkspacesEl.value = '__all__';
+      } else if (activeRoots.length === 1 && cachedAllFolders.includes(activeRoots[0])) {
+        recentWorkspacesEl.value = activeRoots[0];
       }
     }
     if (!sourceInitialized) {
@@ -755,24 +779,24 @@
     const selected = await window.__TAURI__.dialog.open({
       directory: true,
       multiple: true,
-      title: 'Select Workspace Folder(s) Containing Git Repositories',
+      title: 'Add Workspace Folder(s) Containing Git Repositories',
     });
     if (!selected) return;
     const roots = Array.isArray(selected) ? selected : [selected];
     if (roots.length === 0) return;
     sourceInitialized = false;
     logEntries = [];
-    const next = await api('/api/roots', { method: 'POST', body: JSON.stringify({ roots }) });
+    const next = await api('/api/roots', { method: 'POST', body: JSON.stringify({ roots, append: true }) });
     renderState(next);
   });
 
   recentWorkspacesEl.addEventListener('change', async () => {
-    const idx = Number(recentWorkspacesEl.value);
-    const chosen = (state.recentRoots || [])[idx];
-    if (!chosen || chosen.length === 0) return;
+    const val = recentWorkspacesEl.value;
+    const roots = val === '__all__' ? cachedAllFolders : [val];
+    if (!roots || roots.length === 0) return;
     sourceInitialized = false;
     logEntries = [];
-    const next = await api('/api/roots', { method: 'POST', body: JSON.stringify({ roots: chosen }) });
+    const next = await api('/api/roots', { method: 'POST', body: JSON.stringify({ roots, append: false }) });
     renderState(next);
   });
 
